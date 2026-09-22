@@ -1,0 +1,13 @@
+node_modules
+dist
+.git
+.github
+*.xlsx
+*.xls
+*.csv
+*.txt
+!package.json
+!package-lock.json
+CHANGELOG.md
+README.md
+calude.md

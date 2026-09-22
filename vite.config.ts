@@ -7,7 +7,7 @@ const { version } = JSON.parse(readFileSync('./package.json', 'utf-8')) as { ver
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/Analise-tabela-desconto/',
+  base: process.env.VITE_BASE_PATH ?? '/Analise-tabela-desconto/',
   plugins: [react(), tailwindcss()],
   define: {
     __APP_VERSION__: JSON.stringify(version),

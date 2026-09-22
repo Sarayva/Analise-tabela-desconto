@@ -15,6 +15,20 @@ npm install
 npm run dev
 ```
 
+## Rodando com Docker
+
+```bash
+docker compose up --build
+```
+
+A aplicação fica disponível em http://localhost:8080. Também é possível construir e
+rodar manualmente:
+
+```bash
+docker build -t analisador-de-descontos .
+docker run -p 8080:80 analisador-de-descontos
+```
+
 ## Scripts
 
 - `npm run dev` — ambiente de desenvolvimento
