@@ -4,6 +4,31 @@ Todas as mudanças relevantes do projeto ficam documentadas aqui. O formato
 segue livremente o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] - 2026-10-02
+
+### Adicionado
+- Tela "Ajuste em massa": define um novo GAP (Fidelidade/Limite) para uma
+  tabela inteira de uma vez, com pré-visualização do impacto antes de
+  aplicar. Ajustes ficam salvos por Cidade + Categoria no navegador, sem
+  alterar os arquivos originais, e têm exportação própria para Excel.
+- Exportação das tabelas com inconsistência (lista as cidades com pelo
+  menos uma inconsistência, pronta para exportar).
+- "Visão geral" passa a mostrar o GAP por loja, não só por cidade —
+  inclui comparativo lado a lado entre lojas específicas e indicador de
+  tendência.
+- Filtro de Cidade ganha a Loja como segundo nível, nas telas que dependem
+  da seleção.
+- Tela "Configurações": a base oficial de lojas (código/nome/cidade) sai
+  do fluxo de upload de sessão e passa a ficar salva no navegador — só
+  muda quando o usuário sobe um novo arquivo ali (ex.: ao abrir uma loja
+  nova), substituindo a base inteira.
+- Workflow do GitHub Actions para build, teste e publicação automática no
+  GitHub Pages a cada push na `main`.
+
+### Alterado
+- Normalização das quebras de linha do projeto para LF (`.gitattributes`),
+  evitando divergência CRLF/LF nos diffs.
+
 ## [1.1.0] - 2026-09-15
 
 ### Adicionado
