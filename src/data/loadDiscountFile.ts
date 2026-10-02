@@ -36,7 +36,7 @@ export async function loadDiscountFile(
     try {
       rawSheets.push(...(await readWorkbook(file)))
     } catch {
-      // O binário enviado pelo usuário não é confiável (regra 15 do calude.md) — a
+      // O binário enviado pelo usuário não é confiável (regra 15 do CLAUDE.md) — a
       // biblioteca de leitura pode lançar exceção para um .xlsx corrompido/truncado.
       return err({
         code: 'arquivo_corrompido',

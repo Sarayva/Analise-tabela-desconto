@@ -24,7 +24,7 @@ dist-ssr
 *.sw?
 
 # Dados corporativos usados apenas para teste local — nunca devem ir para o
-# controle de versão (ver calude.md, seção 16 — privacidade).
+# controle de versão (ver CLAUDE.md, seção 16 — privacidade).
 /*.xlsx
 /*.xls
 /*.csv
