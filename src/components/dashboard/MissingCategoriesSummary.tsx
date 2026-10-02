@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { analyzeMissingCategories } from '../../domain/analyzeMissingCategories'
 import type { CityCategoryMatrix } from '../../domain/buildCityCategoryMatrix'
+import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import { formatCount } from './format'
 
 interface MissingCategoriesSummaryProps {
@@ -30,7 +31,7 @@ export function MissingCategoriesSummary({ matrix }: MissingCategoriesSummaryPro
             <ul className="mt-2 flex flex-col text-sm">
               {citiesWithMissing.slice(0, VISIBLE_LIMIT).map((city) => (
                 <li key={city.city} className="flex items-center justify-between border-b border-slate-100 py-1.5">
-                  <span className="text-slate-700">{city.city}</span>
+                  <span className="text-slate-700">{tabelaDisplayLabel(city.city)}</span>
                   <span className="font-medium text-slate-800">{formatCount(city.missingCategories.length)}</span>
                 </li>
               ))}
@@ -46,7 +47,7 @@ export function MissingCategoriesSummary({ matrix }: MissingCategoriesSummaryPro
                   className="flex items-center justify-between gap-3 border-b border-slate-100 py-1.5"
                 >
                   <span className="truncate text-slate-700" title={category.description}>
-                    {category.description}
+                    {category.code} — {category.description}
                   </span>
                   <span className="shrink-0 font-medium text-slate-800">
                     {formatCount(category.missingInCities.length)}
@@ -65,9 +66,11 @@ export function MissingCategoriesSummary({ matrix }: MissingCategoriesSummaryPro
             {analysis.exclusiveCategories.map((category) => (
               <li key={category.code} className="flex items-center justify-between border-b border-slate-100 py-1.5">
                 <span className="truncate text-slate-700" title={category.description}>
-                  {category.description}
+                  {category.code} — {category.description}
                 </span>
-                <span className="shrink-0 font-medium text-slate-800">{category.presentInCities[0]}</span>
+                <span className="shrink-0 font-medium text-slate-800">
+                  {tabelaDisplayLabel(category.presentInCities[0])}
+                </span>
               </li>
             ))}
           </ul>

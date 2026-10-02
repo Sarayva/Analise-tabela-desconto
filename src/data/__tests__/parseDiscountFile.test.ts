@@ -4,7 +4,9 @@ import { parseDiscountFile } from '../parseDiscountFile'
 
 function sheet(sheetName: string, rows: Record<string, unknown>[]): RawSheet {
   const headers = rows.length > 0 ? Object.keys(rows[0]) : []
-  const arrayRows = rows.map((row) => headers.map((header) => row[header]))
+  // arrayRows inclui o cabeçalho em [0], igual ao readWorkbook.ts real —
+  // extractStoreAssignments depende dele para achar a coluna "Nome da filial".
+  const arrayRows = [headers, ...rows.map((row) => headers.map((header) => row[header]))]
   return { sheetName, headers, rows, arrayRows }
 }
 
@@ -133,6 +135,42 @@ describe('parseDiscountFile', () => {
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.error.code).toBe('arquivo_vazio')
+  })
+
+  it('remove da pré-visualização a tabela auxiliar de lojas e colunas sem cabeçalho real', () => {
+    const sheets: RawSheet[] = [
+      sheet('Loanda - 2225', [
+        {
+          Código: 418,
+          'Descrição da categoria': 'ANALGESICO GENERICO',
+          '% Desc. padrão': 17,
+          '% Desc. máx.': 17,
+          __EMPTY: undefined,
+          __EMPTY_1: undefined,
+          Código_1: 4,
+          'Nome da filial': 'FARMACIAS SAO PAULO LTDA.',
+        },
+      ]),
+    ]
+
+    const result = parseDiscountFile(sheets, 'fidelidade')
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.value.previewHeaders).toEqual([
+      'Código',
+      'Descrição da categoria',
+      '% Desc. padrão',
+      '% Desc. máx.',
+    ])
+    expect(result.value.previewRows[0]).not.toHaveProperty('Código_1')
+    expect(result.value.previewRows[0]).not.toHaveProperty('Nome da filial')
+    expect(result.value.previewRows[0]).not.toHaveProperty('__EMPTY')
+    // A tabela auxiliar de lojas some do preview, mas a extração de
+    // atribuições (uso interno) continua funcionando normalmente.
+    expect(result.value.storeAssignments).toEqual([
+      { storeCode: 4, storeName: 'FARMACIAS SAO PAULO LTDA.', tabela: 'Loanda' },
+    ])
   })
 
   it('não usa a coluna "% Desc. máx." no cálculo — apenas a referencia quando presente', () => {

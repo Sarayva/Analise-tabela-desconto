@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
 import type { CityCategoryMatrix } from '../../domain/buildCityCategoryMatrix'
 import { matrixKey } from '../../domain/buildCityCategoryMatrix'
+import type { StoreTabela } from '../../domain/resolveStoreTabelas'
 import { percentile } from '../../domain/statistics'
+import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord, GapSituation } from '../../domain/types'
 import { ABSENT_CELL_COLOR, PRESENT_CELL_COLOR, divergingColor, sequentialColor } from './colorScale'
 import { formatPercentage, formatPoints } from './format'
 import { Matrix, type MatrixAxisItem } from './Matrix'
+import { StoreComparisonTable } from './StoreComparisonTable'
 
 type MatrixMode = 'fidelidade' | 'limite' | 'gap' | 'presenca'
 
@@ -30,11 +33,26 @@ interface CellSelection {
 
 interface CityCategoryMatrixSectionProps {
   matrix: CityCategoryMatrix
+  /** Cada loja da base oficial com a tabela resolvida — dirige o comparativo por loja específica. Vazio se a base de lojas (Configurações) ainda não foi carregada. */
+  storeTabelas: StoreTabela[]
 }
 
-export function CityCategoryMatrixSection({ matrix }: CityCategoryMatrixSectionProps) {
+export function CityCategoryMatrixSection({ matrix, storeTabelas }: CityCategoryMatrixSectionProps) {
   const [mode, setMode] = useState<MatrixMode>('gap')
   const [selection, setSelection] = useState<CellSelection | null>(null)
+  const [selectedStoreCodes, setSelectedStoreCodes] = useState<number[]>([])
+
+  const storeByCode = useMemo(() => new Map(storeTabelas.map((store) => [store.storeCode, store])), [storeTabelas])
+
+  const availableStores = useMemo(
+    () =>
+      storeTabelas
+        .filter((store) => !selectedStoreCodes.includes(store.storeCode))
+        .sort((a, b) => a.city.localeCompare(b.city, 'pt-BR') || a.storeCode - b.storeCode),
+    [storeTabelas, selectedStoreCodes],
+  )
+
+  const isComparingStores = selectedStoreCodes.length > 0
 
   const bounds = useMemo(() => {
     let fidelityMin = 0
@@ -61,13 +79,30 @@ export function CityCategoryMatrixSection({ matrix }: CityCategoryMatrixSectionP
 
   const rows: MatrixAxisItem[] = matrix.categories.map((category) => ({
     key: String(category.code),
-    label: category.description,
+    label: `${category.code} — ${category.description}`,
   }))
-  const columns: MatrixAxisItem[] = matrix.cities.map((city) => ({ key: city, label: city }))
+
+  // Colunas do heatmap — só usadas quando não está comparando lojas
+  // específicas (nesse caso a StoreComparisonTable assume, ver abaixo).
+  const columns: MatrixAxisItem[] = matrix.cities.map((city) => ({ key: city, label: tabelaDisplayLabel(city) }))
 
   function getCell(rowKey: string, columnKey: string): DiscountRecord | undefined {
-    return matrix.cellByKey.get(matrixKey(columnKey, Number(rowKey)))
+    const tabela = isComparingStores ? (storeByCode.get(Number(columnKey))?.tabela ?? null) : columnKey
+    if (tabela === null) return undefined
+    return matrix.cellByKey.get(matrixKey(tabela, Number(rowKey)))
   }
+
+  const selectedStores = selectedStoreCodes
+    .map((code) => storeByCode.get(code))
+    .filter((store): store is StoreTabela => store !== undefined)
+
+  // Só as categorias com dado para pelo menos uma das lojas escolhidas —
+  // senão a tabela ficaria cheia de linhas "—" em branco pras 271 categorias.
+  const relevantCategories = isComparingStores
+    ? matrix.categories.filter((category) =>
+        selectedStores.some((store) => getCell(String(category.code), String(store.storeCode)) !== undefined),
+      )
+    : matrix.categories
 
   function cellColor(cell: DiscountRecord | undefined): string {
     if (mode === 'presenca') return cell ? PRESENT_CELL_COLOR : ABSENT_CELL_COLOR
@@ -89,42 +124,107 @@ export function CityCategoryMatrixSection({ matrix }: CityCategoryMatrixSectionP
     <div className="rounded-lg border border-slate-200 bg-white p-5">
       <h2 className="text-base font-semibold text-slate-800">Matriz Cidade × Categoria</h2>
       <p className="text-xs text-slate-500">
-        {matrix.categories.length} categorias × {matrix.cities.length} cidades. Passe o mouse sobre uma célula para
-        ver o valor; clique para o detalhe completo. Os filtros de Cidade e Categoria se aplicam aqui; o filtro de
-        Situação não, pois misturaria "ausente" com "fora da situação escolhida".
+        {isComparingStores
+          ? `${relevantCategories.length} categorias × ${selectedStoreCodes.length} loja(s) — só as categorias com dado para alguma delas.`
+          : `${matrix.categories.length} categorias × ${matrix.cities.length} cidades. Passe o mouse sobre uma célula para ver o valor; clique para o detalhe completo.`}{' '}
+        O filtro de Categoria se aplica aqui; Cidade/Loja e Situação não, pois a Matriz serve pra comparar — escolha
+        lojas específicas abaixo se quiser um comparativo mais focado, com os números direto (sem precisar passar o
+        mouse).
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {(Object.keys(MODE_LABEL) as MatrixMode[]).map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => setMode(option)}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              mode === option ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            {MODE_LABEL[option]}
-          </button>
-        ))}
-      </div>
+      {storeTabelas.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-xs text-slate-500">
+            Comparar lojas específicas
+            <select
+              value=""
+              onChange={(event) => {
+                if (event.target.value) setSelectedStoreCodes((codes) => [...codes, Number(event.target.value)])
+              }}
+              className="min-w-[14rem] rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700"
+            >
+              <option value="" disabled>
+                Adicionar loja...
+              </option>
+              {availableStores.map((store) => (
+                <option key={store.storeCode} value={store.storeCode}>
+                  {store.city} — {store.storeCode} — {store.storeName}
+                </option>
+              ))}
+            </select>
+          </label>
 
-      <MatrixLegend mode={mode} bounds={bounds} />
+          {selectedStoreCodes.map((code) => {
+            const store = storeByCode.get(code)
+            return (
+              <span
+                key={code}
+                className="flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-3 pr-1.5 text-xs text-slate-700"
+              >
+                {store ? `${store.storeCode} — ${store.storeName}` : code}
+                <button
+                  type="button"
+                  onClick={() => setSelectedStoreCodes((codes) => codes.filter((c) => c !== code))}
+                  aria-label="Remover"
+                  className="rounded-full px-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                >
+                  ×
+                </button>
+              </span>
+            )
+          })}
 
-      <div className="mt-3">
-        <Matrix
-          rows={rows}
-          columns={columns}
-          getCell={getCell}
-          cellColor={cellColor}
-          cellTitle={cellTitle}
-          onCellClick={(row, column, cell) =>
-            setSelection({ city: column.label, categoryDescription: row.label, record: cell ?? null })
-          }
-        />
-      </div>
+          {isComparingStores && (
+            <button
+              type="button"
+              onClick={() => setSelectedStoreCodes([])}
+              className="text-xs text-blue-600 hover:underline"
+            >
+              Limpar comparação
+            </button>
+          )}
+        </div>
+      )}
 
-      {selection && <CellDetail selection={selection} onClose={() => setSelection(null)} />}
+      {isComparingStores ? (
+        <div className="mt-3">
+          <StoreComparisonTable categories={relevantCategories} stores={selectedStores} getCell={(categoryCode, storeCode) => getCell(String(categoryCode), String(storeCode))} />
+        </div>
+      ) : (
+        <>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {(Object.keys(MODE_LABEL) as MatrixMode[]).map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => setMode(option)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  mode === option ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {MODE_LABEL[option]}
+              </button>
+            ))}
+          </div>
+
+          <MatrixLegend mode={mode} bounds={bounds} />
+
+          <div className="mt-3">
+            <Matrix
+              rows={rows}
+              columns={columns}
+              getCell={getCell}
+              cellColor={cellColor}
+              cellTitle={cellTitle}
+              onCellClick={(row, column, cell) =>
+                setSelection({ city: column.label, categoryDescription: row.label, record: cell ?? null })
+              }
+            />
+          </div>
+
+          {selection && <CellDetail selection={selection} onClose={() => setSelection(null)} />}
+        </>
+      )}
     </div>
   )
 }

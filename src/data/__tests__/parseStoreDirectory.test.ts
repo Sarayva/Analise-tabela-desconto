@@ -36,12 +36,47 @@ describe('parseStoreDirectory', () => {
     expect(result.error.code).toBe('arquivo_vazio')
   })
 
-  it('retorna erro apontando linhas que não seguem o formato esperado', () => {
-    const result = parseStoreDirectory('055 - LOANDA - Loanda\nlinha sem o formato certo')
+  it('retorna erro para uma linha "código - nome" sem cabeçalho de cidade antes dela', () => {
+    const result = parseStoreDirectory('002 - CERRO AZUL')
 
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.error.code).toBe('linha_invalida')
-    expect(result.error.message).toContain('linha sem o formato certo')
+    expect(result.error.message).toContain('002 - CERRO AZUL')
+  })
+
+  describe('formato agrupado por cidade (cabeçalho + "código - nome")', () => {
+    it('associa cada loja ao cabeçalho de cidade mais recente', () => {
+      const result = parseStoreDirectory(
+        ['Maringá', '002 - CERRO AZUL', '003 - BORBA GATO', '', 'Sarandi', '008 - SARANDI'].join('\n'),
+      )
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(result.value).toEqual([
+        { code: 2, label: 'CERRO AZUL', city: 'Maringá' },
+        { code: 3, label: 'BORBA GATO', city: 'Maringá' },
+        { code: 8, label: 'SARANDI', city: 'Sarandi' },
+      ])
+    })
+
+    it('aceita os dois formatos misturados no mesmo arquivo', () => {
+      const result = parseStoreDirectory(['Maringá', '002 - CERRO AZUL', '055 - LOANDA - Loanda'].join('\n'))
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(result.value).toEqual([
+        { code: 2, label: 'CERRO AZUL', city: 'Maringá' },
+        { code: 55, label: 'LOANDA', city: 'Loanda' },
+      ])
+    })
+
+    it('cidade com nome composto (ex.: "Jandaia do Sul") funciona como cabeçalho', () => {
+      const result = parseStoreDirectory(['Jandaia do Sul', '049 - JANDAIA DO SUL'].join('\n'))
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(result.value).toEqual([{ code: 49, label: 'JANDAIA DO SUL', city: 'Jandaia do Sul' }])
+    })
   })
 })

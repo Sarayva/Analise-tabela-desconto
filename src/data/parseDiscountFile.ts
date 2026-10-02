@@ -10,6 +10,7 @@ import { err, ok, type Result } from '../domain/result'
 import { deriveCityFromSheetName } from './deriveCityFromSheetName'
 import { extractStoreAssignments } from './extractStoreAssignments'
 import { matchColumn } from './matchColumn'
+import { normalizeHeader } from './normalizeHeader'
 import { parseNumericCell, parseTextCell } from './parseNumericCell'
 import type { RawSheet } from './rawSheet'
 
@@ -118,6 +119,8 @@ export function parseDiscountFile(
     a.localeCompare(b, 'pt-BR'),
   )
 
+  const preview = buildPreview(referenceHeaders, referenceSheet.rows)
+
   return ok({
     source,
     entries,
@@ -131,10 +134,43 @@ export function parseDiscountFile(
       fidelityMaxPercentage: fidelityMaxHeader,
     },
     cityStrategy,
-    previewRows: referenceSheet.rows.slice(0, MAX_PREVIEW_ROWS),
-    previewHeaders: referenceHeaders,
+    previewRows: preview.previewRows,
+    previewHeaders: preview.previewHeaders,
     storeAssignments: extractStoreAssignments(nonEmptySheets),
   })
+}
+
+/**
+ * Remove da pré-visualização as colunas da tabela auxiliar de lojas (Código +
+ * Nome da filial, ver `extractStoreAssignments.ts`) e colunas sem cabeçalho
+ * real (`__EMPTY...`, geradas pelo SheetJS para células vazias no cabeçalho).
+ * Essas colunas existem no arquivo só para uso interno de validação — nunca
+ * fizeram parte da tabela de desconto em si e não devem aparecer pro usuário.
+ */
+function buildPreview(
+  headers: string[],
+  rows: Record<string, unknown>[],
+): { previewHeaders: string[]; previewRows: Record<string, unknown>[] } {
+  const storeNameTarget = normalizeHeader('Nome da filial')
+  const storeNameIndex = headers.findIndex((header) => normalizeHeader(header) === storeNameTarget)
+
+  const excluded = new Set<string>()
+  if (storeNameIndex >= 0) {
+    excluded.add(headers[storeNameIndex])
+    if (storeNameIndex > 0) excluded.add(headers[storeNameIndex - 1])
+  }
+  for (const header of headers) {
+    if (/^__EMPTY/.test(header)) excluded.add(header)
+  }
+
+  const previewHeaders = headers.filter((header) => !excluded.has(header))
+  const previewRows = rows.slice(0, MAX_PREVIEW_ROWS).map((row) => {
+    const filtered: Record<string, unknown> = {}
+    for (const header of previewHeaders) filtered[header] = row[header]
+    return filtered
+  })
+
+  return { previewHeaders, previewRows }
 }
 
 /** Nomes de aba padrão de planilha (não representam uma cidade real). */

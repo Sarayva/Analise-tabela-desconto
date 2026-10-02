@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { CategorySummary, CityExtreme } from '../../domain/summarizeByCategory'
+import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import { useFilterStore } from '../../state/useFilterStore'
 import { formatCount, formatPercentage, formatPoints } from './format'
 import { SortableTableHeader } from './SortableTableHeader'
@@ -29,6 +30,13 @@ export function CategoryAnalysisTable({ categories }: CategoryAnalysisTableProps
         <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
           <thead className="sticky top-0 bg-white">
             <tr>
+              <SortableTableHeader
+                label="Código"
+                columnKey="categoryCode"
+                sortKey={sortKey}
+                direction={direction}
+                onSort={toggleSort}
+              />
               <SortableTableHeader
                 label="Categoria"
                 columnKey="categoryDescription"
@@ -105,6 +113,7 @@ function CategoryRow({
   return (
     <>
       <tr className="cursor-pointer hover:bg-slate-50" onClick={onToggle}>
+        <td className="px-3 py-2 text-slate-500">{category.categoryCode}</td>
         <td className="px-3 py-2 font-medium text-slate-800">{category.categoryDescription}</td>
         <td className="px-3 py-2 text-slate-700">{formatPercentage(category.averageFidelity)}</td>
         <td className="px-3 py-2 text-slate-700">{formatPercentage(category.averageLimit)}</td>
@@ -116,7 +125,7 @@ function CategoryRow({
       </tr>
       {expanded && (
         <tr className="bg-slate-50">
-          <td colSpan={8} className="px-3 py-3 text-xs text-slate-600">
+          <td colSpan={9} className="px-3 py-3 text-xs text-slate-600">
             <div className="grid gap-2 sm:grid-cols-4">
               <ExtremeInfo label="Maior desconto Fidelidade" extreme={category.cityWithMaxFidelity} unit="%" />
               <ExtremeInfo label="Menor desconto Fidelidade" extreme={category.cityWithMinFidelity} unit="%" />
@@ -151,7 +160,9 @@ function ExtremeInfo({ label, extreme, unit }: { label: string; extreme: CityExt
   return (
     <div>
       <p className="text-slate-500">{label}</p>
-      <p className="font-medium text-slate-800">{extreme ? `${extreme.city} (${extreme.value.toFixed(1)}${unit})` : '—'}</p>
+      <p className="font-medium text-slate-800">
+        {extreme ? `${tabelaDisplayLabel(extreme.city)} (${extreme.value.toFixed(1)}${unit})` : '—'}
+      </p>
     </div>
   )
 }

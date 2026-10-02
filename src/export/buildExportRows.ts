@@ -1,6 +1,8 @@
+import { adjustmentKey, resolveAdjustedValues } from '../domain/resolveAdjustedValues'
 import type { CategorySummary } from '../domain/summarizeByCategory'
 import type { CitySummary } from '../domain/summarizeByCity'
-import type { DiscountRecord, GapSituation } from '../domain/types'
+import { tabelaDisplayLabel } from '../domain/tabelaDisplayLabel'
+import type { Adjustment, DiscountRecord, GapSituation } from '../domain/types'
 
 const SITUATION_LABEL: Record<GapSituation | 'sem_par', string> = {
   inconsistencia: 'Inconsistência',
@@ -12,7 +14,8 @@ const SITUATION_LABEL: Record<GapSituation | 'sem_par', string> = {
 /** Achata os registros para linhas de planilha, com cabeçalhos de negócio (não os nomes internos dos campos). */
 export function buildRecordRows(records: DiscountRecord[]): Record<string, unknown>[] {
   return records.map((record) => ({
-    Cidade: record.city,
+    Cidade: tabelaDisplayLabel(record.city),
+    Código: record.categoryCode,
     Categoria: record.categoryDescription,
     'Desconto Fidelidade (%)': record.fidelityPercentage,
     'Desconto Limite (%)': record.limitPercentage,
@@ -23,7 +26,7 @@ export function buildRecordRows(records: DiscountRecord[]): Record<string, unkno
 
 export function buildCityRankingRows(cities: CitySummary[]): Record<string, unknown>[] {
   return cities.map((city) => ({
-    Cidade: city.city,
+    Cidade: tabelaDisplayLabel(city.city),
     'Fidelidade média (%)': city.averageFidelity,
     'Limite médio (%)': city.averageLimit,
     'GAP médio (p.p.)': city.averageGap,
@@ -31,6 +34,32 @@ export function buildCityRankingRows(cities: CitySummary[]): Record<string, unkn
     Registros: city.recordCount,
     Inconsistências: city.inconsistencyCount,
   }))
+}
+
+/**
+ * Linhas da tabela completa de uma cidade/tabela específica (todas as
+ * categorias dela, não só as filtradas/ajustadas) — no mesmo formato de
+ * colunas do arquivo original, pronta pra substituir a planilha de
+ * referência. Usa o valor ajustado quando existe, senão o original.
+ */
+export function buildTabelaCompletaExportRows(
+  tabela: string,
+  allRecords: DiscountRecord[],
+  adjustments: Record<string, Adjustment>,
+): Record<string, unknown>[] {
+  return allRecords
+    .filter((record) => record.city === tabela)
+    .sort((a, b) => a.categoryDescription.localeCompare(b.categoryDescription, 'pt-BR'))
+    .map((record) => {
+      const adjustment = adjustments[adjustmentKey(record.city, record.categoryCode)]
+      const { fidelity, limit } = resolveAdjustedValues(record, adjustment)
+      return {
+        Código: record.categoryCode,
+        'Descrição da categoria': record.categoryDescription,
+        '% Desc. padrão': fidelity,
+        '% Desc. Limite': limit,
+      }
+    })
 }
 
 export function buildCategoryRankingRows(categories: CategorySummary[]): Record<string, unknown>[] {

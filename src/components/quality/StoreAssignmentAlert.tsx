@@ -30,9 +30,10 @@ export function StoreAssignmentAlert({ problems, availableTabelas }: StoreAssign
             {problems.length} loja(s) com tabela de desconto incorreta
           </h2>
           <p className="mt-1 text-sm text-red-700">
-            Essas lojas estão atribuídas a mais de uma tabela de desconto, ou a uma tabela
-            diferente da cidade real da loja. Escolha a tabela correta para cada uma — a correção
-            fica só nesta análise, o arquivo original não é alterado.
+            Essas lojas aparecem em mais de uma tabela de desconto dentro dos arquivos. Na coluna
+            "Atribuída a", a(s) tabela(s) riscada(s) em vermelho é(são) a(s) que não deveria(m) ter
+            essa loja — escolha a tabela correta pra cada uma. A correção fica só nesta análise, o
+            arquivo original não é alterado.
           </p>
 
           <div className="mt-3 overflow-x-auto rounded-md border border-red-200 bg-white">
@@ -46,37 +47,68 @@ export function StoreAssignmentAlert({ problems, availableTabelas }: StoreAssign
                 </tr>
               </thead>
               <tbody className="divide-y divide-red-100">
-                {problems.map((problem) => (
-                  <tr key={problem.storeCode}>
-                    <td className="px-3 py-2 text-slate-700">
-                      {problem.storeCode} — {problem.storeName}
-                    </td>
-                    <td className="px-3 py-2 text-slate-700">
-                      {problem.expectedCity ?? (
-                        <span className="text-amber-700">não consta na lista oficial</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-slate-700">{problem.assignedTabelas.join(', ')}</td>
-                    <td className="px-3 py-2">
-                      <select
-                        defaultValue=""
-                        onChange={(event) => {
-                          if (event.target.value) setOverride(problem.storeCode, event.target.value)
-                        }}
-                        className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm text-slate-700"
-                      >
-                        <option value="" disabled>
-                          Selecionar...
-                        </option>
-                        {availableTabelas.map((tabela) => (
-                          <option key={tabela} value={tabela}>
-                            {tabela}
-                          </option>
+                {problems.map((problem) => {
+                  const likelyCorrectTabelas = problem.assignedTabelas.filter(
+                    (tabela) => !problem.incorrectTabelas.includes(tabela),
+                  )
+                  const suggestedTabela = likelyCorrectTabelas.length === 1 ? likelyCorrectTabelas[0] : null
+
+                  return (
+                    <tr key={problem.storeCode}>
+                      <td className="px-3 py-2 text-slate-700">
+                        {problem.storeCode} — {problem.storeName}
+                      </td>
+                      <td className="px-3 py-2 text-slate-700">
+                        {problem.expectedCity ?? (
+                          <span className="text-amber-700">não consta na lista oficial</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-slate-700">
+                        {problem.assignedTabelas.map((tabela, index) => (
+                          <span key={tabela}>
+                            {index > 0 && ', '}
+                            {problem.incorrectTabelas.includes(tabela) ? (
+                              <span className="text-red-700 line-through decoration-2" title="Essa tabela não deveria ter essa loja">
+                                {tabela}
+                              </span>
+                            ) : (
+                              tabela
+                            )}
+                          </span>
                         ))}
-                      </select>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <select
+                            defaultValue=""
+                            onChange={(event) => {
+                              if (event.target.value) setOverride(problem.storeCode, event.target.value)
+                            }}
+                            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm text-slate-700"
+                          >
+                            <option value="" disabled>
+                              Selecionar...
+                            </option>
+                            {availableTabelas.map((tabela) => (
+                              <option key={tabela} value={tabela}>
+                                {tabela}
+                              </option>
+                            ))}
+                          </select>
+                          {suggestedTabela && (
+                            <button
+                              type="button"
+                              onClick={() => setOverride(problem.storeCode, suggestedTabela)}
+                              className="whitespace-nowrap text-xs text-blue-600 hover:underline"
+                            >
+                              Usar "{suggestedTabela}"
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

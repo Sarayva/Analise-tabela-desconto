@@ -1,5 +1,5 @@
 import { OUT_OF_TOWN_CITIES } from '../config/outOfTownCities'
-import { normalizeCityName } from '../domain/normalizeCityName'
+import { citiesMatch } from '../domain/citiesMatch'
 import type { StoreAssignment, StoreDirectoryEntry } from '../domain/types'
 
 export interface StoreAssignmentProblem {
@@ -14,27 +14,20 @@ export interface StoreAssignmentProblem {
 }
 
 /**
- * Compara dois nomes de cidade tolerando diferenças de acento/caixa (ex.:
- * "Paranavaí" x "Paranavai") e forma completa x abreviada (ex.: "Jandaia do
- * Sul" x "Jandaia") — a lista oficial de lojas é escrita livremente pelo
- * usuário e não precisa bater caractere a caractere com o nome da aba do
- * arquivo de desconto para ser reconhecida como a mesma cidade.
- */
-function citiesMatch(a: string, b: string): boolean {
-  const normalizedA = normalizeCityName(a)
-  const normalizedB = normalizeCityName(b)
-  return (
-    normalizedA === normalizedB ||
-    normalizedA.startsWith(`${normalizedB} `) ||
-    normalizedB.startsWith(`${normalizedA} `)
-  )
-}
-
-/**
  * Cruza as atribuições de loja extraídas dos arquivos de desconto com a
- * lista oficial de lojas (código -> cidade real) para apontar, com confiança,
- * quais atribuições estão erradas — não só "isso é ambíguo", mas "isso está
- * errado porque a lista oficial diz outra coisa".
+ * lista oficial de lojas (código -> cidade real) para apontar SÓ os casos
+ * que realmente afetam o cálculo — não qualquer ruído na tabela auxiliar.
+ *
+ * Pra uma das 10 "cidades de fora", a tabela usada na análise é sempre a
+ * própria cidade (ver `resolveStoreTabelas.ts`), não importa o que estiver
+ * na tabela auxiliar dos arquivos — então uma loja de Sarandi que também
+ * aparece (por engano) numa aba de Maringá não é reportada aqui: o dado
+ * usado na análise já está certo, não tem nada pra corrigir.
+ *
+ * Já pra Maringá (5 sub-tabelas possíveis), a atribuição da tabela auxiliar
+ * é a ÚNICA forma de saber qual sub-tabela vale pra cada loja — aí sim uma
+ * loja ausente de todas as sub-tabelas de Maringá, ou presente em mais de
+ * uma, muda o resultado e precisa da escolha do usuário.
  */
 export function findStoreAssignmentProblems(
   assignments: StoreAssignment[],
@@ -53,29 +46,39 @@ export function findStoreAssignmentProblems(
 
   for (const [storeCode, { storeName, tabelas }] of tabelasByCode) {
     const assignedTabelas = Array.from(tabelas).sort((a, b) => a.localeCompare(b, 'pt-BR'))
-    const expectedCity = directoryByCode.get(storeCode)?.city ?? null
+    const directoryEntry = directoryByCode.get(storeCode)
+    const expectedCity = directoryEntry?.city ?? null
+    const resolvedStoreName = directoryEntry?.label ?? storeName
 
-    const incorrectTabelas = findIncorrectTabelas(assignedTabelas, expectedCity)
+    if (expectedCity === null) {
+      // Código fora da lista oficial: não dá pra saber a cidade real, mas
+      // aparecer em mais de uma tabela já é ambíguo por si só.
+      if (assignedTabelas.length > 1) {
+        problems.push({ storeCode, storeName: resolvedStoreName, expectedCity, assignedTabelas, incorrectTabelas: [] })
+      }
+      continue
+    }
 
-    // Só reporta quando há mais de uma tabela (ambiguidade) ou uma incorreção confirmada pela lista oficial.
-    if (assignedTabelas.length > 1 || incorrectTabelas.length > 0) {
-      problems.push({ storeCode, storeName, expectedCity, assignedTabelas, incorrectTabelas })
+    const knownCity = OUT_OF_TOWN_CITIES.find((city) => citiesMatch(city, expectedCity))
+
+    if (knownCity) {
+      // Cidade de fora: a tabela usada na análise é sempre essa cidade, então
+      // nada que apareça na tabela auxiliar pode mudar o resultado — nunca é
+      // um problema que precise de ação.
+      continue
+    }
+
+    // Maringá (ou outra cidade sem uma das 10 tabelas conhecidas): aqui a
+    // atribuição da tabela auxiliar é o que decide a análise de verdade.
+    const incorrectTabelas = assignedTabelas.filter((tabela) =>
+      OUT_OF_TOWN_CITIES.some((city) => citiesMatch(city, tabela)),
+    )
+    const candidateTabelas = assignedTabelas.filter((tabela) => !incorrectTabelas.includes(tabela))
+
+    if (incorrectTabelas.length > 0 || candidateTabelas.length > 1 || candidateTabelas.length === 0) {
+      problems.push({ storeCode, storeName: resolvedStoreName, expectedCity, assignedTabelas, incorrectTabelas })
     }
   }
 
   return problems.sort((a, b) => a.storeCode - b.storeCode)
-}
-
-function findIncorrectTabelas(assignedTabelas: string[], expectedCity: string | null): string[] {
-  if (expectedCity === null) return []
-
-  const matchingKnownCity = OUT_OF_TOWN_CITIES.find((city) => citiesMatch(city, expectedCity))
-
-  if (matchingKnownCity) {
-    return assignedTabelas.filter((tabela) => !citiesMatch(tabela, matchingKnownCity))
-  }
-
-  // Loja fora das 10 "lojas de fora" (ex.: Maringá) — não dá pra saber qual das
-  // sub-tabelas é a certa, mas qualquer atribuição a uma das 10 cidades conhecidas é, com certeza, errada.
-  return assignedTabelas.filter((tabela) => OUT_OF_TOWN_CITIES.some((city) => citiesMatch(city, tabela)))
 }

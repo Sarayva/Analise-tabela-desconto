@@ -24,25 +24,35 @@ export function Matrix<T>({
   cellColor,
   cellTitle,
   onCellClick,
-  cellSize = 22,
+  cellSize = 24,
   maxHeight = 480,
 }: MatrixProps<T>) {
+  // Cabeçalho girado, não cortado: nomes de cidade/tabela (ex.: "Maringá —
+  // Popular Plus") não cabem num texto reto numa coluna estreita, mas
+  // precisam continuar estreitas pra o heatmap ficar compacto — girar o
+  // texto dá espaço pro nome inteiro sem alargar a coluna.
+  const headerHeight = 150
   return (
     <div className="overflow-auto rounded-md border border-slate-200" style={{ maxHeight }}>
       <table className="border-collapse text-xs">
         <thead>
           <tr>
-            <th className="sticky top-0 left-0 z-20 bg-white px-2 py-1" />
+            <th className="sticky top-0 left-0 z-20 bg-white px-2 py-1" style={{ height: headerHeight }} />
             {columns.map((column) => (
               <th
                 key={column.key}
-                className="sticky top-0 z-10 bg-white px-1 py-1 text-left font-medium text-slate-600"
-                style={{ width: cellSize, minWidth: cellSize }}
+                className="sticky top-0 z-10 bg-white p-0 align-bottom font-medium text-slate-600"
+                style={{ width: cellSize, minWidth: cellSize, height: headerHeight }}
                 title={column.label}
               >
-                <span className="block truncate" style={{ maxWidth: cellSize + 8 }}>
-                  {column.label}
-                </span>
+                <div className="relative" style={{ width: cellSize, height: headerHeight }}>
+                  <span
+                    className="absolute whitespace-nowrap text-[11px]"
+                    style={{ bottom: 6, right: 0, transform: 'rotate(-45deg)', transformOrigin: 'right bottom' }}
+                  >
+                    {column.label}
+                  </span>
+                </div>
               </th>
             ))}
           </tr>

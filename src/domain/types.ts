@@ -71,6 +71,12 @@ export interface StoreDirectoryEntry {
   city: string
 }
 
+/** Ajuste manual de Fidelidade/Limite para uma Cidade + Categoria, feito na Tabela detalhada. `null` num campo = sem ajuste, usa o valor original. */
+export interface Adjustment {
+  fidelity: number | null
+  limit: number | null
+}
+
 /**
  * Uma venda que precisou de desconto excepcional (cupom/ajuste manual de
  * preço), já normalizada — vem do relatório de cupons, não dos arquivos de

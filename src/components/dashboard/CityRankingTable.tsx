@@ -1,4 +1,7 @@
+import { selectByTabela } from '../../domain/resolveCityFilterSelection'
+import type { StoreTabela } from '../../domain/resolveStoreTabelas'
 import type { CitySummary } from '../../domain/summarizeByCity'
+import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import { useFilterStore } from '../../state/useFilterStore'
 import { formatCount, formatPercentage, formatPoints } from './format'
 import { SortableTableHeader } from './SortableTableHeader'
@@ -6,10 +9,11 @@ import { useSortableRows } from './useSortableRows'
 
 interface CityRankingTableProps {
   cities: CitySummary[]
+  storeTabelas: StoreTabela[]
 }
 
-export function CityRankingTable({ cities }: CityRankingTableProps) {
-  const setCity = useFilterStore((state) => state.setCity)
+export function CityRankingTable({ cities, storeTabelas }: CityRankingTableProps) {
+  const setCitySelection = useFilterStore((state) => state.setCitySelection)
   const { sorted, sortKey, direction, toggleSort } = useSortableRows<CitySummary, keyof CitySummary>(
     cities,
     'averageGap',
@@ -72,10 +76,10 @@ export function CityRankingTable({ cities }: CityRankingTableProps) {
                 <td className="px-3 py-2 font-medium">
                   <button
                     type="button"
-                    onClick={() => setCity(city.city)}
+                    onClick={() => setCitySelection(selectByTabela(city.city, storeTabelas))}
                     className="text-slate-800 hover:text-blue-600 hover:underline"
                   >
-                    {city.city}
+                    {tabelaDisplayLabel(city.city)}
                   </button>
                 </td>
                 <td className="px-3 py-2 text-slate-700">{formatPercentage(city.averageFidelity)}</td>

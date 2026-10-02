@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { buildDiscountRecords } from '../../domain/buildDiscountRecords'
-import type { EntryPair } from '../../domain/types'
-import { buildCategoryRankingRows, buildCityRankingRows, buildRecordRows } from '../buildExportRows'
+import type { Adjustment, EntryPair } from '../../domain/types'
+import {
+  buildCategoryRankingRows,
+  buildCityRankingRows,
+  buildRecordRows,
+  buildTabelaCompletaExportRows,
+} from '../buildExportRows'
 import type { CategorySummary } from '../../domain/summarizeByCategory'
 import type { CitySummary } from '../../domain/summarizeByCity'
 
@@ -23,6 +28,7 @@ describe('buildRecordRows', () => {
 
     expect(row).toEqual({
       Cidade: 'Loanda',
+      Código: 1,
       Categoria: 'GENERICOS',
       'Desconto Fidelidade (%)': 20,
       'Desconto Limite (%)': 15,
@@ -35,6 +41,12 @@ describe('buildRecordRows', () => {
     const [record] = buildDiscountRecords([pair({ fidelityPercentage: null })])
     const [row] = buildRecordRows([record])
     expect(row.Situação).toBe('Sem par')
+  })
+
+  it('prefixa "Maringá — " no nome de uma tabela interna de Maringá (não é uma cidade)', () => {
+    const [record] = buildDiscountRecords([pair({ city: 'Flex' })])
+    const [row] = buildRecordRows([record])
+    expect(row.Cidade).toBe('Maringá — Flex')
   })
 })
 
@@ -59,6 +71,39 @@ describe('buildCityRankingRows', () => {
       Registros: 12,
       Inconsistências: 1,
     })
+  })
+})
+
+describe('buildTabelaCompletaExportRows', () => {
+  it('inclui todas as categorias da tabela, não só as passadas em algum subconjunto filtrado', () => {
+    const records = buildDiscountRecords([
+      pair({ city: 'Loanda', categoryCode: 1, categoryDescription: 'B GENERICOS' }),
+      pair({ city: 'Loanda', categoryCode: 2, categoryDescription: 'A CONTROLADOS' }),
+      pair({ city: 'Sarandi', categoryCode: 1, categoryDescription: 'B GENERICOS' }),
+    ])
+
+    const rows = buildTabelaCompletaExportRows('Loanda', records, {})
+
+    expect(rows).toHaveLength(2)
+    // ordenado por descrição da categoria
+    expect(rows[0]).toEqual({
+      Código: 2,
+      'Descrição da categoria': 'A CONTROLADOS',
+      '% Desc. padrão': 10,
+      '% Desc. Limite': 15,
+    })
+  })
+
+  it('usa o valor ajustado no lugar do original quando existe um ajuste', () => {
+    const [record] = buildDiscountRecords([
+      pair({ city: 'Loanda', categoryCode: 1, fidelityPercentage: 20, limitPercentage: 15 }),
+    ])
+    const adjustments: Record<string, Adjustment> = { 'Loanda::1': { fidelity: 12, limit: null } }
+
+    const [row] = buildTabelaCompletaExportRows('Loanda', [record], adjustments)
+
+    expect(row['% Desc. padrão']).toBe(12)
+    expect(row['% Desc. Limite']).toBe(15)
   })
 })
 

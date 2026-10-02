@@ -19,18 +19,13 @@ export function UploadScreen() {
   const storeDirectory = useStoreDirectoryStore()
   const overrides = useStoreOverridesStore((state) => state.overrides)
 
-  const { qualityReport } = useAnalysisData()
-
-  const combinedAssignments = useMemo(
-    () => [...(fidelidade.result?.storeAssignments ?? []), ...(limite.result?.storeAssignments ?? [])],
-    [fidelidade.result, limite.result],
-  )
+  const { qualityReport, storeAssignments } = useAnalysisData()
 
   const storeAssignmentProblems = useMemo(() => {
-    if (combinedAssignments.length === 0) return []
-    const withOverrides = applyStoreOverrides(combinedAssignments, overrides)
+    if (storeAssignments.length === 0) return []
+    const withOverrides = applyStoreOverrides(storeAssignments, overrides)
     return findStoreAssignmentProblems(withOverrides, storeDirectory.entries)
-  }, [combinedAssignments, overrides, storeDirectory.entries])
+  }, [storeAssignments, overrides, storeDirectory.entries])
 
   const availableTabelas = useMemo(
     () =>
@@ -42,7 +37,7 @@ export function UploadScreen() {
 
   return (
     <div className="flex w-full flex-col gap-6 text-left">
-      <div className="grid gap-6 sm:grid-cols-3">
+      <div className="grid gap-6 sm:grid-cols-2">
         <FileDropZone
           label={SOURCE_FILE_LABEL.fidelidade}
           description="Desconto praticado/inicial. Pode selecionar mais de um arquivo (ex.: lojas de fora + Maringá)."
@@ -59,14 +54,6 @@ export function UploadScreen() {
           multiple
           onFilesSelected={(files) => loadFile('limite', files)}
         />
-        <FileDropZone
-          label="Lista de lojas"
-          description="Arquivo .txt com código, nome e cidade de cada loja — usado para validar se alguma loja está na tabela de desconto errada."
-          status={storeDirectory.status}
-          fileNames={storeDirectory.fileName ? [storeDirectory.fileName] : []}
-          acceptedExtensions={['.txt']}
-          onFilesSelected={(files) => storeDirectory.loadFile(files[0])}
-        />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -74,13 +61,15 @@ export function UploadScreen() {
         <FilePreviewCard title={SOURCE_FILE_LABEL.limite} slot={limite} />
       </div>
 
-      {storeDirectory.status === 'erro' && storeDirectory.error && (
-        <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-          Lista de lojas: {storeDirectory.error.message}
+      {storeDirectory.entries.length === 0 ? (
+        <p className="rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-600">
+          Nenhuma lista de lojas configurada — configure em{' '}
+          <span className="font-medium">Configurações</span> para validar se alguma loja está na
+          tabela de desconto errada.
         </p>
+      ) : (
+        <StoreAssignmentAlert problems={storeAssignmentProblems} availableTabelas={availableTabelas} />
       )}
-
-      <StoreAssignmentAlert problems={storeAssignmentProblems} availableTabelas={availableTabelas} />
 
       {qualityReport && <QualitySummary report={qualityReport} />}
     </div>
