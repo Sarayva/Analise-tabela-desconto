@@ -4,6 +4,13 @@ Todas as mudanças relevantes do projeto ficam documentadas aqui. O formato
 segue livremente o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Corrigido
+- Nome dos arquivos exportados (tabela completa e dashboard) usava a data em
+  UTC: exportações feitas após as 21h (horário de Brasília) saíam com a data
+  do dia seguinte. Agora usa a data local.
+
 ## [1.2.0] - 2026-10-02
 
 ### Adicionado

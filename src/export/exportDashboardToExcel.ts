@@ -4,6 +4,7 @@ import type { DiscountRecord } from '../domain/types'
 import { buildCategoryRankingRows, buildCityRankingRows, buildRecordRows } from './buildExportRows'
 import { buildExportWorkbook } from './buildExportWorkbook'
 import { downloadWorkbook } from './downloadWorkbook'
+import { fileDateStamp } from './fileDateStamp'
 
 export interface DashboardExportInput {
   records: DiscountRecord[]
@@ -22,9 +23,5 @@ export async function exportDashboardToExcel({ records, cities, categories }: Da
     { name: 'Inconsistências', rows: buildRecordRows(inconsistencies) },
   ])
 
-  await downloadWorkbook(workbook, `analise-descontos-${todayStamp()}.xlsx`)
-}
-
-function todayStamp(): string {
-  return new Date().toISOString().slice(0, 10)
+  await downloadWorkbook(workbook, `analise-descontos-${fileDateStamp()}.xlsx`)
 }
