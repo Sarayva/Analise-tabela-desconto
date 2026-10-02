@@ -93,6 +93,7 @@ export function SettingsScreen() {
         {storeDirectory.status === 'erro' && storeDirectory.error && (
           <p className="mt-3 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
             {storeDirectory.error.message}
+            {storeDirectory.entries.length > 0 && ' A base anterior foi mantida.'}
           </p>
         )}
       </div>

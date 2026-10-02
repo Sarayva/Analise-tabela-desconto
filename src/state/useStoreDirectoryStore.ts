@@ -5,7 +5,9 @@ import type { StoreDirectoryEntry } from '../domain/types'
 import type { UploadSlotStatus } from './useUploadStore'
 
 interface StoreDirectoryState {
+  /** Situação da última tentativa de upload — não da base salva, que sobrevive a uma tentativa com erro. */
   status: UploadSlotStatus
+  /** Nome do arquivo da última tentativa de upload. */
   fileName: string | null
   entries: StoreDirectoryEntry[]
   /** Data/hora (ISO) do último upload bem-sucedido. Null em bases salvas antes de o upload ser datado. */
@@ -19,7 +21,8 @@ interface StoreDirectoryState {
  * análise, não um arquivo de uma sessão de upload — fica salva no navegador
  * (localStorage) e só muda quando o usuário sobe um novo arquivo na tela de
  * Configurações (ex.: ao abrir uma loja nova). Subir um arquivo novo
- * substitui a base inteira, não mescla.
+ * substitui a base inteira, não mescla. Um arquivo inválido não substitui
+ * nada: a base anterior continua valendo e só o erro é registrado.
  */
 export const useStoreDirectoryStore = create<StoreDirectoryState>()(
   persist(
@@ -30,7 +33,7 @@ export const useStoreDirectoryStore = create<StoreDirectoryState>()(
       uploadedAt: null,
       error: null,
       loadFile: async (file) => {
-        set({ status: 'lendo', fileName: file.name, entries: [], uploadedAt: null, error: null })
+        set({ status: 'lendo', fileName: file.name, error: null })
 
         const result = await loadStoreDirectory(file)
 
@@ -43,7 +46,7 @@ export const useStoreDirectoryStore = create<StoreDirectoryState>()(
                 uploadedAt: new Date().toISOString(),
                 error: null,
               }
-            : { status: 'erro', fileName: file.name, entries: [], uploadedAt: null, error: result.error },
+            : { status: 'erro', fileName: file.name, error: result.error },
         )
       },
     }),

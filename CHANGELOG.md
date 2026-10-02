@@ -13,6 +13,8 @@ o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
   `src/config/storeDirectory.ts`).
 
 ### Corrigido
+- Tela "Configurações": subir um arquivo de lojas inválido apagava a base
+  salva no navegador. Agora a base anterior é mantida e só o erro é exibido.
 - Nome dos arquivos exportados (tabela completa e dashboard) usava a data em
   UTC: exportações feitas após as 21h (horário de Brasília) saíam com a data
   do dia seguinte. Agora usa a data local.
