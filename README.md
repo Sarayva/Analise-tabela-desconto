@@ -62,6 +62,37 @@ produzem sempre novas estruturas derivadas, mantendo o dado bruto como fonte de 
 Os arquivos `.xlsx`/`.csv` de exemplo usados durante o desenvolvimento local ficam na raiz do
 projeto, mas são ignorados pelo Git (`.gitignore`) — dados corporativos não são versionados.
 
+## Dependência `xlsx` (SheetJS)
+
+O `xlsx` é instalado pela URL do CDN oficial da SheetJS, não pelo registro do npm: a versão do
+npm parou na 0.18.5, que tem vulnerabilidades conhecidas (CVE-2023-30533, CVE-2024-22363).
+Por ser instalado via URL, **Dependabot e `npm outdated` não avisam sobre novas versões** —
+a revisão é manual.
+
+**Revisão periódica** (antes de cada nova versão do projeto):
+
+1. Ver os avisos de segurança em https://cdn.sheetjs.com/advisories/ e se algum afeta a versão
+   instalada (`version` de `node_modules/xlsx` no `package-lock.json`).
+2. Ver a versão atual em https://cdn.sheetjs.com/ e em
+   https://docs.sheetjs.com/docs/getting-started/installation/nodejs.
+
+**Para atualizar** (substitua `X.Y.Z` pela nova versão):
+
+```bash
+npm i --save https://cdn.sheetjs.com/xlsx-X.Y.Z/xlsx-X.Y.Z.tgz
+```
+
+1. Confira no diff do `package-lock.json` que só a entrada `node_modules/xlsx` mudou
+   (`version`, `resolved` e `integrity`).
+2. Reinstale do zero a partir do lock, para validar o hash `integrity`:
+   `rm -rf node_modules && npm ci`.
+3. Rode `npx tsc -b --noEmit`, `npm run test`, `npm run lint` e `npm run build`, e teste
+   manualmente um upload e uma exportação.
+4. Faça o commit de `package.json` e `package-lock.json` juntos.
+
+Nunca edite o `integrity` à mão, nunca apague o `package-lock.json` para "destravar" uma
+instalação e nunca rode `npm install xlsx` sem a URL (isso instalaria a 0.18.5 do npm).
+
 ## Publicação
 
 O site é publicado via GitHub Pages, servido a partir da branch `gh-pages` (só os arquivos
