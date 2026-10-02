@@ -19,6 +19,10 @@ function sanitizeFileName(name: string): string {
   return name.replace(/[\\/:*?"<>|]/g, '-')
 }
 
+/** Data local (AAAA-MM-DD) — toISOString() usaria UTC e viraria o dia após as 21h no Brasil. */
 function todayStamp(): string {
-  return new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
 }
