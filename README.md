@@ -95,25 +95,16 @@ instalação e nunca rode `npm install xlsx` sem a URL (isso instalaria a 0.18.5
 
 ## Publicação
 
-O site é publicado via GitHub Pages, servido a partir da branch `gh-pages` (só os arquivos
-compilados, gerados por `npm run build`).
+O site é publicado no GitHub Pages pelo workflow `.github/workflows/deploy.yml`: todo push na
+`main` instala as dependências, roda os testes, gera o build e publica. Se os testes ou o
+build falharem, nada é publicado e o site continua na versão anterior.
 
-**Para publicar uma atualização:**
+Para acompanhar uma publicação: aba **Actions** do repositório, ou `gh run watch`.
 
-```bash
-npm run build
-git worktree add --orphan -b gh-pages /tmp/gh-pages-deploy   # se a branch ainda não existir localmente
-cp -r dist/. /tmp/gh-pages-deploy/
-touch /tmp/gh-pages-deploy/.nojekyll
-cd /tmp/gh-pages-deploy && git add -A && git commit -m "deploy: atualização" && git push
-```
+Configuração do repositório da qual o workflow depende (em Settings):
 
-Existe um workflow do GitHub Actions pronto em `.github/workflows/deploy.yml` (ainda não
-enviado ao repositório — o token usado na configuração inicial não tinha a permissão
-`workflow` do GitHub). Para automatizar o deploy a cada push na `main`:
+- **Pages → Source:** "GitHub Actions".
+- **Environments → github-pages:** a branch `main` precisa estar entre as branches permitidas
+  para deploy.
 
-1. Rode `gh auth refresh -h github.com -s workflow` (ou adicione o arquivo manualmente pela
-   interface do GitHub, em Actions → New workflow).
-2. Depois disso, `git add .github && git commit -m "ci: workflow de deploy" && git push`.
-3. A partir daí, todo push na `main` builda, testa e publica automaticamente — não é mais
-   necessário repetir os passos manuais acima.
+A branch `gh-pages` é do processo manual antigo e não é mais usada para servir o site.
