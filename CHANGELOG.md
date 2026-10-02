@@ -4,7 +4,7 @@ Todas as mudanças relevantes do projeto ficam documentadas aqui. O formato
 segue livremente o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.3.0] - 2026-10-02
 
 ### Adicionado
 - Tela "Configurações": a base de lojas passa a mostrar a data e hora do
@@ -18,6 +18,11 @@ o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 - Nome dos arquivos exportados (tabela completa e dashboard) usava a data em
   UTC: exportações feitas após as 21h (horário de Brasília) saíam com a data
   do dia seguinte. Agora usa a data local.
+
+### Alterado
+- Workflow de deploy passa a usar Node 22 (exigido pelo Vitest 5; alinha a CI
+  com a imagem do Docker).
+- `calude.md` renomeado para `CLAUDE.md`.
 
 ## [1.2.0] - 2026-10-02
 
