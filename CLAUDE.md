@@ -796,6 +796,14 @@ agora vai
 
 Nunca apagar histórico Git para esconder problemas.
 
+### Rotina de commits
+
+1. Um commit por unidade que funciona sozinha (uma tela, uma regra de negócio com seu teste, uma correção). Se a descrição precisa de "e", são dois commits.
+2. Antes de cada commit: `npx tsc -b --noEmit && npm run test && npm run lint`.
+3. Em uma funcionalidade grande, commitar por camada: `domain/` com teste → `state/` → `components/` → documentação/changelog.
+4. Não encerrar o dia com trabalho sem commit. Funcionalidade incompleta vai para uma branch (`git switch -c feat/nome`), mantendo a `main` sempre funcionando.
+5. Fazer push ao fim de cada funcionalidade concluída — commits só locais se perdem se a máquina falhar.
+
 ---
 
 # 35. ANTES DE COMMITAR
