@@ -1,4 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { STORE_DIRECTORY_STALE_AFTER_DAYS } from '../../config/storeDirectory'
+import { assessStoreDirectoryAge } from '../../domain/assessStoreDirectoryAge'
+import { formatDateTime } from '../dashboard/format'
 import { FileDropZone } from '../upload/FileDropZone'
 import { useStoreDirectoryStore } from '../../state/useStoreDirectoryStore'
 
@@ -16,6 +19,10 @@ export function SettingsScreen() {
     () => new Set(storeDirectory.entries.map((entry) => entry.city)).size,
     [storeDirectory.entries],
   )
+
+  // Fixado na montagem da tela: a idade é contada em dias, não precisa acompanhar o relógio.
+  const [now] = useState(() => new Date())
+  const age = assessStoreDirectoryAge(storeDirectory.uploadedAt, now, STORE_DIRECTORY_STALE_AFTER_DAYS)
 
   return (
     <div className="flex w-full flex-col gap-6 text-left">
@@ -49,16 +56,36 @@ export function SettingsScreen() {
             {storeDirectory.entries.length === 0 ? (
               <p className="mt-2 text-sm text-slate-500">Nenhuma lista de lojas configurada ainda.</p>
             ) : (
-              <dl className="mt-2 grid grid-cols-2 gap-3">
-                <div>
-                  <dt className="text-xs text-slate-500">Lojas</dt>
-                  <dd className="text-lg font-semibold text-slate-800">{storeDirectory.entries.length}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-slate-500">Cidades</dt>
-                  <dd className="text-lg font-semibold text-slate-800">{totalCities}</dd>
-                </div>
-              </dl>
+              <>
+                <dl className="mt-2 grid grid-cols-2 gap-3">
+                  <div>
+                    <dt className="text-xs text-slate-500">Lojas</dt>
+                    <dd className="text-lg font-semibold text-slate-800">{storeDirectory.entries.length}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-500">Cidades</dt>
+                    <dd className="text-lg font-semibold text-slate-800">{totalCities}</dd>
+                  </div>
+                </dl>
+                <p className="mt-3 text-xs text-slate-600">
+                  {storeDirectory.uploadedAt && age ? (
+                    <>
+                      Último upload: {formatDateTime(storeDirectory.uploadedAt)} ({formatAge(age.daysSinceUpload)})
+                    </>
+                  ) : (
+                    'Data do upload não registrada (base salva antes desta versão).'
+                  )}
+                </p>
+                {age?.isStale && (
+                  <p className="mt-2 flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    <span aria-hidden="true">⚠</span>
+                    <span>
+                      Base possivelmente desatualizada — suba a lista atual se houve abertura,
+                      fechamento ou mudança de lojas.
+                    </span>
+                  </p>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -71,4 +98,9 @@ export function SettingsScreen() {
       </div>
     </div>
   )
+}
+
+function formatAge(daysSinceUpload: number): string {
+  if (daysSinceUpload === 0) return 'hoje'
+  return daysSinceUpload === 1 ? 'há 1 dia' : `há ${daysSinceUpload} dias`
 }

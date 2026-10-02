@@ -6,6 +6,12 @@ o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- Tela "Configurações": a base de lojas passa a mostrar a data e hora do
+  último upload e há quantos dias foi enviada, com aviso de "possivelmente
+  desatualizada" após 90 dias sem novo upload (prazo configurável em
+  `src/config/storeDirectory.ts`).
+
 ### Corrigido
 - Nome dos arquivos exportados (tabela completa e dashboard) usava a data em
   UTC: exportações feitas após as 21h (horário de Brasília) saíam com a data

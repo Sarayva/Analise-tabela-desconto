@@ -8,6 +8,8 @@ interface StoreDirectoryState {
   status: UploadSlotStatus
   fileName: string | null
   entries: StoreDirectoryEntry[]
+  /** Data/hora (ISO) do último upload bem-sucedido. Null em bases salvas antes de o upload ser datado. */
+  uploadedAt: string | null
   error: StoreDirectoryLoadError | null
   loadFile: (file: File) => Promise<void>
 }
@@ -25,16 +27,23 @@ export const useStoreDirectoryStore = create<StoreDirectoryState>()(
       status: 'vazio',
       fileName: null,
       entries: [],
+      uploadedAt: null,
       error: null,
       loadFile: async (file) => {
-        set({ status: 'lendo', fileName: file.name, entries: [], error: null })
+        set({ status: 'lendo', fileName: file.name, entries: [], uploadedAt: null, error: null })
 
         const result = await loadStoreDirectory(file)
 
         set(
           result.ok
-            ? { status: 'pronto', fileName: file.name, entries: result.value, error: null }
-            : { status: 'erro', fileName: file.name, entries: [], error: result.error },
+            ? {
+                status: 'pronto',
+                fileName: file.name,
+                entries: result.value,
+                uploadedAt: new Date().toISOString(),
+                error: null,
+              }
+            : { status: 'erro', fileName: file.name, entries: [], uploadedAt: null, error: result.error },
         )
       },
     }),
