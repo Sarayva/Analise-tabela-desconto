@@ -2,8 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { resolveAdjustedValues, adjustmentKey } from '../../domain/resolveAdjustedValues'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord, GapSituation } from '../../domain/types'
-import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
+import { useAdjustmentsStore, useHistoryCapacity } from '../../state/useAdjustmentsStore'
+import { useAuthorName } from '../../state/useAuthorStore'
+import { formatAdjustmentAuthorship } from './adjustmentAuthorship'
+import { AuthorRequiredNotice } from './AuthorRequiredNotice'
 import { formatCount, formatPercentage, formatPoints } from './format'
+import { HistoryCapacityNotice } from './HistoryCapacityNotice'
 import { normalizeSearchText } from './normalizeSearchText'
 import { SortableTableHeader } from './SortableTableHeader'
 import { TrendIndicator } from './TrendIndicator'
@@ -31,6 +35,9 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
   const setFidelityAdjustment = useAdjustmentsStore((state) => state.setFidelityAdjustment)
   const setLimitAdjustment = useAdjustmentsStore((state) => state.setLimitAdjustment)
   const clearAdjustment = useAdjustmentsStore((state) => state.clearAdjustment)
+  const authorName = useAuthorName()
+  const historyCapacity = useHistoryCapacity()
+  const canAdjust = authorName !== '' && historyCapacity.status !== 'cheio'
 
   const searched = useMemo(() => {
     const needle = normalizeSearchText(searchText.trim())
@@ -65,6 +72,17 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
         coluna para mudar. Use "Fidelidade ajustada"/"Limite ajustado" pra corrigir uma inconsistência — fica salvo
         neste navegador e entra na exportação da tabela completa (veja acima, nas cidades com inconsistência).
       </p>
+
+      {authorName === '' && (
+        <div className="mt-3">
+          <AuthorRequiredNotice />
+        </div>
+      )}
+      {historyCapacity.status !== 'ok' && (
+        <div className="mt-3">
+          <HistoryCapacityNotice capacity={historyCapacity} />
+        </div>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <input
@@ -171,9 +189,11 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
                               record.city,
                               record.categoryCode,
                               event.target.value === '' ? null : Number(event.target.value),
+                              authorName,
                             )
                           }
-                          className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm text-slate-700"
+                          disabled={!canAdjust}
+                          className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm text-slate-700 disabled:cursor-not-allowed disabled:bg-slate-100"
                         />
                         <TrendIndicator before={record.fidelityPercentage} after={adjusted.fidelity} />
                       </div>
@@ -190,9 +210,11 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
                               record.city,
                               record.categoryCode,
                               event.target.value === '' ? null : Number(event.target.value),
+                              authorName,
                             )
                           }
-                          className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm text-slate-700"
+                          disabled={!canAdjust}
+                          className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm text-slate-700 disabled:cursor-not-allowed disabled:bg-slate-100"
                         />
                         <TrendIndicator before={record.limitPercentage} after={adjusted.limit} />
                       </div>
@@ -208,13 +230,17 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
                         {hasAdjustment && (
                           <button
                             type="button"
-                            onClick={() => clearAdjustment(record.city, record.categoryCode)}
-                            className="text-xs text-blue-600 hover:underline"
+                            onClick={() => clearAdjustment(record.city, record.categoryCode, authorName)}
+                            disabled={!canAdjust}
+                            className="text-xs text-blue-600 hover:underline disabled:cursor-not-allowed disabled:text-slate-400 disabled:no-underline"
                           >
                             Desfazer
                           </button>
                         )}
                       </div>
+                      {hasAdjustment && (
+                        <p className="mt-0.5 text-xs text-slate-500">{formatAdjustmentAuthorship(adjustment)}</p>
+                      )}
                     </td>
                   </tr>
                 )

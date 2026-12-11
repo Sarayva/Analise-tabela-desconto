@@ -1,5 +1,6 @@
 import { Sidebar } from './components/layout/Sidebar'
 import { Dashboard } from './components/dashboard/Dashboard'
+import { AdjustmentHistoryScreen } from './components/history/AdjustmentHistoryScreen'
 import { NoDataPrompt } from './components/layout/NoDataPrompt'
 import { SettingsScreen } from './components/settings/SettingsScreen'
 import { UploadScreen } from './components/upload/UploadScreen'
@@ -20,6 +21,8 @@ function App() {
             <UploadScreen />
           ) : activeSection === 'configuracoes' ? (
             <SettingsScreen />
+          ) : activeSection === 'historico-ajustes' ? (
+            <AdjustmentHistoryScreen records={records ?? []} />
           ) : records ? (
             <Dashboard records={records} activeSection={activeSection} />
           ) : (

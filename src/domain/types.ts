@@ -71,10 +71,52 @@ export interface StoreDirectoryEntry {
   city: string
 }
 
-/** Ajuste manual de Fidelidade/Limite para uma Cidade + Categoria, feito na Tabela detalhada. `null` num campo = sem ajuste, usa o valor original. */
+/** Como o ajuste foi feito: campo a campo na Tabela detalhada, ou pela tela de Ajuste em massa. */
+export type AdjustmentOrigin = 'individual' | 'em_massa'
+
+/**
+ * Ajuste manual de Fidelidade/Limite para uma Cidade + Categoria. `null` num
+ * campo = sem ajuste, usa o valor original. Os campos de autoria descrevem a
+ * última alteração e são opcionais porque ajustes salvos antes de a autoria
+ * ser registrada não os têm.
+ */
 export interface Adjustment {
   fidelity: number | null
   limit: number | null
+  /** Nome informado em Configurações por quem fez a última alteração (declarado, não verificado). */
+  updatedBy?: string
+  /** Data/hora (ISO) da última alteração. */
+  updatedAt?: string
+  origin?: AdjustmentOrigin
+}
+
+/** Valores de um ajuste num dado momento. `null` = sem ajuste naquele campo (vale o valor original do arquivo). */
+export interface AdjustmentValues {
+  fidelity: number | null
+  limit: number | null
+}
+
+export type AdjustmentHistoryAction = 'ajuste_individual' | 'ajuste_em_massa' | 'remocao'
+
+/** Uma alteração ou remoção de ajuste, registrada no histórico: quem, quando, onde, e os valores antes e depois. */
+export interface AdjustmentHistoryEvent {
+  /** Data/hora (ISO). */
+  at: string
+  /** Nome informado em Configurações (declarado, não verificado). */
+  by: string
+  action: AdjustmentHistoryAction
+  /** Tabela de desconto (`DiscountRecord.city`). */
+  tabela: string
+  categoryCode: number
+  before: AdjustmentValues
+  after: AdjustmentValues
+}
+
+/** Registro de que o histórico foi exportado e esvaziado — os eventos anteriores só existem no arquivo exportado. */
+export interface HistoryArchive {
+  at: string
+  by: string
+  eventCount: number
 }
 
 /**

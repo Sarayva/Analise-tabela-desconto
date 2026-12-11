@@ -4,8 +4,11 @@ import { type AdjustmentBase, computeBulkAdjustment } from '../../domain/compute
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord } from '../../domain/types'
 import { exportTabelaToExcel } from '../../export/exportTabelaToExcel'
-import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
-import { formatPercentage } from './format'
+import { useAdjustmentsStore, useHistoryCapacity } from '../../state/useAdjustmentsStore'
+import { useAuthorName } from '../../state/useAuthorStore'
+import { AuthorRequiredNotice } from './AuthorRequiredNotice'
+import { formatCount, formatPercentage } from './format'
+import { HistoryCapacityNotice } from './HistoryCapacityNotice'
 import { TrendIndicator } from './TrendIndicator'
 
 interface BulkAdjustmentScreenProps {
@@ -38,8 +41,9 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
   const [exportStatus, setExportStatus] = useState<'ocioso' | 'exportando' | 'erro'>('ocioso')
 
   const adjustments = useAdjustmentsStore((state) => state.adjustments)
-  const setFidelityAdjustment = useAdjustmentsStore((state) => state.setFidelityAdjustment)
-  const setLimitAdjustment = useAdjustmentsStore((state) => state.setLimitAdjustment)
+  const applyBulkAdjustments = useAdjustmentsStore((state) => state.applyBulkAdjustments)
+  const authorName = useAuthorName()
+  const historyCapacity = useHistoryCapacity()
 
   const tabelaOptions = useMemo(
     () =>
@@ -102,14 +106,19 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
     return computeBulkAdjustment(allRecords, tabela, base, gap, parsedOverrides)
   }, [allRecords, tabela, base, gap, hasValidGap, parsedOverrides])
 
-  const canApply = tabela !== '' && hasValidGap && preview !== null && preview.entries.length > 0
+  // Cada categoria alterada vira um evento no histórico; o lote só é aplicado se couber inteiro.
+  const fitsInHistory = preview === null || preview.entries.length <= historyCapacity.remaining
+  const canApply =
+    authorName !== '' &&
+    tabela !== '' &&
+    hasValidGap &&
+    preview !== null &&
+    preview.entries.length > 0 &&
+    fitsInHistory
 
   function handleApply() {
     if (!preview) return
-    for (const entry of preview.entries) {
-      setFidelityAdjustment(tabela, entry.categoryCode, entry.fidelity)
-      setLimitAdjustment(tabela, entry.categoryCode, entry.limit)
-    }
+    applyBulkAdjustments(tabela, preview.entries, authorName)
     setAppliedCount(preview.entries.length)
   }
 
@@ -130,6 +139,9 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
         Define um GAP e aplica pra todas as categorias de uma tabela de uma vez — em vez de ajustar categoria por
         categoria na Tabela detalhada.
       </p>
+
+      {authorName === '' && <AuthorRequiredNotice />}
+      <HistoryCapacityNotice capacity={historyCapacity} />
 
       <div className="rounded-lg border border-slate-200 bg-white p-5">
         <div className="grid gap-4 sm:grid-cols-3">
@@ -197,6 +209,17 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
           </p>
         )}
 
+        {preview !== null && !fitsInHistory && historyCapacity.status !== 'cheio' && (
+          <p className="mt-4 flex gap-2 text-sm text-red-700">
+            <span aria-hidden="true">⚠</span>
+            <span>
+              Este ajuste altera {formatCount(preview.entries.length)} categoria(s), mas o histórico de ajustes só tem
+              espaço para {formatCount(historyCapacity.remaining)} evento(s). Exporte e esvazie o histórico para
+              aplicar.
+            </span>
+          </p>
+        )}
+
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -221,7 +244,7 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
             <span className="text-xs text-red-600">Não foi possível gerar o arquivo. Tente de novo.</span>
           )}
           {appliedCount !== null && (
-            <span className="text-sm text-emerald-700">✓ {appliedCount} categoria(s) ajustada(s).</span>
+            <span className="text-sm text-emerald-700">✓ {appliedCount} categoria(s) ajustada(s), registradas em nome de {authorName}.</span>
           )}
         </div>
       </div>

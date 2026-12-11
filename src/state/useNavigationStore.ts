@@ -9,6 +9,7 @@ export type AppSection =
   | 'categorias-ausentes'
   | 'tabela-detalhada'
   | 'ajuste-em-massa'
+  | 'historico-ajustes'
   | 'configuracoes'
 
 export interface SectionInfo {
@@ -26,7 +27,8 @@ export const APP_SECTIONS: SectionInfo[] = [
   { id: 'categorias-ausentes', label: 'Categorias ausentes', description: 'Lacunas entre cidades' },
   { id: 'tabela-detalhada', label: 'Tabela detalhada', description: 'Todos os registros' },
   { id: 'ajuste-em-massa', label: 'Ajuste em massa', description: 'Definir um GAP pra tabela inteira' },
-  { id: 'configuracoes', label: 'Configurações', description: 'Base de lojas (código, nome, cidade)' },
+  { id: 'historico-ajustes', label: 'Histórico de ajustes', description: 'Quem ajustou o quê e quando' },
+  { id: 'configuracoes', label: 'Configurações', description: 'Seu nome e base de lojas' },
 ]
 
 interface NavigationState {

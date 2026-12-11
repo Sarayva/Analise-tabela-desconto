@@ -4,6 +4,27 @@ Todas as mudanças relevantes do projeto ficam documentadas aqui. O formato
 segue livremente o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- Autoria dos ajustes manuais: cada ajuste (individual ou em massa) passa a
+  guardar quem fez, a data/hora e a origem, exibidos na Tabela detalhada.
+- Tela "Configurações": campo "Seu nome", usado como autor dos ajustes e
+  salvo no navegador.
+- Tela "Histórico de ajustes": lista toda alteração e remoção de ajuste
+  (autor, data/hora, ação, tabela, categoria, valores antes e depois), com
+  busca e exportação para Excel. Digitações seguidas na mesma categoria
+  viram um evento só.
+- Limite de 5.000 eventos no histórico: as telas avisam a partir de 80% e
+  oferecem "Exportar e esvaziar histórico". No limite, os ajustes ficam
+  bloqueados até o histórico ser exportado — nenhum evento é descartado.
+
+### Alterado
+- "Desfazer" um ajuste passa a exigir o nome e fica registrado no histórico.
+- Os ajustes ficam bloqueados enquanto o nome não for informado em
+  Configurações. Ajustes salvos antes desta versão são mantidos e aparecem
+  como "sem registro de autoria".
+
 ## [1.3.0] - 2026-10-02
 
 ### Adicionado

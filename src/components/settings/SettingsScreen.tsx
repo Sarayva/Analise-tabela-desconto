@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { STORE_DIRECTORY_STALE_AFTER_DAYS } from '../../config/storeDirectory'
 import { assessStoreDirectoryAge } from '../../domain/assessStoreDirectoryAge'
-import { formatDateTime } from '../dashboard/format'
+import { formatDateTime } from '../../domain/formatDateTime'
 import { FileDropZone } from '../upload/FileDropZone'
+import { useAuthorStore } from '../../state/useAuthorStore'
 import { useStoreDirectoryStore } from '../../state/useStoreDirectoryStore'
 
 /**
@@ -14,6 +15,8 @@ import { useStoreDirectoryStore } from '../../state/useStoreDirectoryStore'
  */
 export function SettingsScreen() {
   const storeDirectory = useStoreDirectoryStore()
+  const authorName = useAuthorStore((state) => state.authorName)
+  const setAuthorName = useAuthorStore((state) => state.setAuthorName)
 
   const totalCities = useMemo(
     () => new Set(storeDirectory.entries.map((entry) => entry.city)).size,
@@ -29,8 +32,34 @@ export function SettingsScreen() {
       <div>
         <h2 className="text-lg font-semibold text-slate-900">Configurações</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Base de lojas usada para validar as atribuições dos arquivos de desconto.
+          Identificação de quem faz os ajustes e base de lojas usada para validar os arquivos de desconto.
         </p>
+      </div>
+
+      <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <h3 className="text-sm font-semibold text-slate-700">Identificação</h3>
+        <p className="mt-1 text-xs text-slate-500">
+          Seu nome fica registrado em cada ajuste manual (individual ou em massa), junto com a data e a hora. Sem
+          ele, os ajustes ficam bloqueados. O nome é salvo só neste navegador e não é verificado.
+        </p>
+        <label className="mt-3 flex max-w-sm flex-col gap-1 text-sm font-medium text-slate-700">
+          Seu nome
+          <input
+            type="text"
+            value={authorName}
+            onChange={(event) => setAuthorName(event.target.value)}
+            placeholder="ex.: Maria Silva"
+            maxLength={80}
+            autoComplete="name"
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-normal text-slate-700"
+          />
+        </label>
+        {authorName.trim() === '' && (
+          <p className="mt-2 flex gap-2 text-xs text-amber-800">
+            <span aria-hidden="true">⚠</span>
+            <span>Nome não informado — os ajustes estão bloqueados.</span>
+          </p>
+        )}
       </div>
 
       <div className="rounded-lg border border-slate-200 bg-white p-5">
