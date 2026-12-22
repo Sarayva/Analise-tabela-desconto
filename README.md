@@ -1,12 +1,41 @@
 # Analisador de Descontos
 
-Aplicação web para comparar o desconto Fidelidade (praticado) e o desconto Limite (máximo
-permitido) entre cidades e categorias, a partir de arquivos Excel/CSV enviados pelo usuário.
+Painel web da **Farmácia São Paulo** que compara o desconto **Fidelidade** (o
+praticado) com o desconto **Limite** (o máximo permitido) por loja, cidade e
+categoria.
 
-Todo o processamento acontece **no navegador** — os arquivos enviados nunca são transmitidos
-para nenhum servidor.
+**Acesse:** https://sarayva.github.io/Analise-tabela-desconto/
 
-**Publicado em:** https://sarayva.github.io/Analise-tabela-desconto/
+Os arquivos são lidos no próprio navegador e não são enviados para nenhum
+servidor.
+
+## Como a análise funciona
+
+O painel calcula o **GAP**, que é o Limite menos a Fidelidade:
+
+| Situação | O que significa |
+|-|-|
+| Regular | O Limite é maior: ainda há espaço para negociar |
+| Sem espaço adicional | Os dois são iguais |
+| Inconsistência | A Fidelidade passa do Limite: precisa ser corrigida |
+
+## O que o painel mostra
+
+- **Upload e validação:** confere os arquivos e aponta dados duplicados,
+  ausentes ou fora do padrão.
+- **Visão geral e ranking:** GAP por loja e comparação entre cidades.
+- **Categorias:** GAP por categoria, matriz Cidade × Categoria e categorias
+  ausentes em cada cidade.
+- **Ajuste em massa:** simula um novo GAP para uma tabela inteira, sem alterar
+  os arquivos originais.
+- **Exportação:** resultados em Excel.
+
+## Como usar
+
+1. Em **Configurações**, envie a lista de lojas. Ela fica salva no navegador.
+2. Em **Upload e validação**, envie os arquivos de Desconto Fidelidade e de
+   Desconto Limite (`.xlsx`, `.xls` ou `.csv`).
+3. Navegue pelas telas no menu lateral e exporte o que precisar.
 
 ## Como rodar
 
