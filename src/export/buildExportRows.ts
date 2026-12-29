@@ -31,7 +31,7 @@ export function buildCityRankingRows(cities: CitySummary[]): Record<string, unkn
     'Limite médio (%)': city.averageLimit,
     'GAP médio (p.p.)': city.averageGap,
     Categorias: city.categoryCount,
-    Registros: city.recordCount,
+    'Categorias na média': city.matchedCount,
     Inconsistências: city.inconsistencyCount,
   }))
 }

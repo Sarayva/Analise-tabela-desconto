@@ -8,12 +8,17 @@ export interface CitySummary {
   averageGap: number | null
   categoryCount: number
   recordCount: number
+  /** Quantos registros entram nas médias. */
   matchedCount: number
   inconsistencyCount: number
 }
 
-/** Agrega os registros por cidade, para o ranking de cidades (não considera registros `sem_par` nas médias). */
-export function summarizeByCity(records: DiscountRecord[]): CitySummary[] {
+/**
+ * Agrega os registros por cidade, para o ranking de cidades (não considera
+ * registros `sem_par` nas médias). Com `averagedCategories`, as médias usam só
+ * essas categorias; as contagens continuam olhando todos os registros.
+ */
+export function summarizeByCity(records: DiscountRecord[], averagedCategories?: ReadonlySet<number>): CitySummary[] {
   const byCity = new Map<string, DiscountRecord[]>()
   for (const record of records) {
     const list = byCity.get(record.city) ?? []
@@ -22,7 +27,9 @@ export function summarizeByCity(records: DiscountRecord[]): CitySummary[] {
   }
 
   return Array.from(byCity.entries()).map(([city, cityRecords]) => {
-    const matched = cityRecords.filter(isMatchedRecord)
+    const matched = cityRecords
+      .filter(isMatchedRecord)
+      .filter((record) => averagedCategories?.has(record.categoryCode) ?? true)
 
     return {
       city,

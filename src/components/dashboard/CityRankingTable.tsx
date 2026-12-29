@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { selectByTabela } from '../../domain/resolveCityFilterSelection'
 import type { StoreTabela } from '../../domain/types'
 import type { CitySummary } from '../../domain/summarizeByCity'
@@ -10,9 +11,11 @@ import { useSortableRows } from './useSortableRows'
 interface CityRankingTableProps {
   cities: CitySummary[]
   storeTabelas: StoreTabela[]
+  /** Nota sobre quais categorias entram nas médias. */
+  children?: ReactNode
 }
 
-export function CityRankingTable({ cities, storeTabelas }: CityRankingTableProps) {
+export function CityRankingTable({ cities, storeTabelas, children }: CityRankingTableProps) {
   const setCitySelection = useFilterStore((state) => state.setCitySelection)
   const { sorted, sortKey, direction, toggleSort } = useSortableRows<CitySummary, keyof CitySummary>(
     cities,
@@ -26,6 +29,7 @@ export function CityRankingTable({ cities, storeTabelas }: CityRankingTableProps
       <p className="mt-1 text-sm text-muted">
         Clique numa coluna para ordenar, ou numa cidade para filtrar o painel por ela.
       </p>
+      {children}
 
       <div className="mt-3 overflow-x-auto">
         <table className="min-w-full divide-y divide-line text-left text-sm">
@@ -58,14 +62,6 @@ export function CityRankingTable({ cities, storeTabelas }: CityRankingTableProps
                 onSort={toggleSort}
               />
               <SortableTableHeader
-                label="Registros"
-                columnKey="recordCount"
-                align="right"
-                sortKey={sortKey}
-                direction={direction}
-                onSort={toggleSort}
-              />
-              <SortableTableHeader
                 label="Inconsistências"
                 columnKey="inconsistencyCount"
                 align="right"
@@ -91,7 +87,6 @@ export function CityRankingTable({ cities, storeTabelas }: CityRankingTableProps
                 <td className="px-3 py-2 text-right text-ink-2 tabular-nums">{formatPercentage(city.averageLimit)}</td>
                 <td className="px-3 py-2 text-right text-ink-2 tabular-nums">{formatPoints(city.averageGap)}</td>
                 <td className="px-3 py-2 text-right text-ink-2 tabular-nums">{formatCount(city.categoryCount)}</td>
-                <td className="px-3 py-2 text-right text-ink-2 tabular-nums">{formatCount(city.recordCount)}</td>
                 <td
                   className={`px-3 py-2 text-right tabular-nums ${city.inconsistencyCount > 0 ? 'font-medium text-danger' : 'text-ink-2'}`}
                 >

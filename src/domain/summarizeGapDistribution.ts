@@ -1,4 +1,4 @@
-import { average, maxValue, median, minValue } from './statistics'
+import { maxValue, median, minValue } from './statistics'
 import type { DiscountRecord, GapSituation } from './types'
 
 export interface SituationCount {
@@ -12,7 +12,6 @@ export interface GapDistributionSummary {
   bySituation: Record<GapSituation, SituationCount>
   maxGap: number | null
   minGap: number | null
-  averageGap: number | null
   medianGap: number | null
 }
 
@@ -52,7 +51,6 @@ export function summarizeGapDistribution(records: DiscountRecord[]): GapDistribu
     bySituation,
     maxGap: maxValue(gaps),
     minGap: minValue(gaps),
-    averageGap: average(gaps),
     medianGap: median(gaps),
   }
 }

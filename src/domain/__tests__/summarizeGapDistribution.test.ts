@@ -42,7 +42,6 @@ describe('summarizeGapDistribution', () => {
 
     expect(summary.maxGap).toBe(20)
     expect(summary.minGap).toBe(5)
-    expect(summary.averageGap).toBeCloseTo(11.67, 1)
     expect(summary.medianGap).toBe(10)
   })
 
@@ -65,7 +64,6 @@ describe('summarizeGapDistribution', () => {
     expect(summary.totalWithGap).toBe(0)
     expect(summary.maxGap).toBeNull()
     expect(summary.minGap).toBeNull()
-    expect(summary.averageGap).toBeNull()
     expect(summary.medianGap).toBeNull()
     expect(summary.bySituation.regular.percentage).toBe(0)
   })

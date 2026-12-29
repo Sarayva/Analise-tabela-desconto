@@ -46,6 +46,18 @@ describe('summarizeByCity', () => {
     expect(loanda.averageFidelity).toBe(10)
   })
 
+  it('com as categorias informadas, só elas entram nas médias e tudo entra nas contagens', () => {
+    const records = buildDiscountRecords([
+      pair({ categoryCode: 1, fidelityPercentage: 10, limitPercentage: 15 }),
+      pair({ categoryCode: 2, fidelityPercentage: 40, limitPercentage: 30 }),
+    ])
+
+    const [loanda] = summarizeByCity(records, new Set([1]))
+
+    expect(loanda).toMatchObject({ averageFidelity: 10, averageLimit: 15, averageGap: 5, matchedCount: 1 })
+    expect(loanda).toMatchObject({ categoryCount: 2, inconsistencyCount: 1 })
+  })
+
   it('retorna médias null quando a cidade não tem nenhum registro casado', () => {
     const records = buildDiscountRecords([pair({ fidelityPercentage: null })])
     const [loanda] = summarizeByCity(records)

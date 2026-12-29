@@ -59,7 +59,7 @@ describe('buildCityRankingRows', () => {
       averageGap: 5,
       categoryCount: 10,
       recordCount: 12,
-      matchedCount: 10,
+      matchedCount: 9,
       inconsistencyCount: 1,
     }
     expect(buildCityRankingRows([city])[0]).toEqual({
@@ -68,7 +68,7 @@ describe('buildCityRankingRows', () => {
       'Limite médio (%)': 20,
       'GAP médio (p.p.)': 5,
       Categorias: 10,
-      Registros: 12,
+      'Categorias na média': 9,
       Inconsistências: 1,
     })
   })

@@ -15,7 +15,7 @@ function pair(overrides: Partial<EntryPair>): EntryPair {
 }
 
 describe('summarizeOverall', () => {
-  it('calcula a média geral de Fidelidade e Limite, ignorando registros sem_par', () => {
+  it('calcula a média geral de Fidelidade, Limite e GAP, ignorando registros sem_par', () => {
     const records = buildDiscountRecords([
       pair({ fidelityPercentage: 10, limitPercentage: 20 }),
       pair({ fidelityPercentage: 20, limitPercentage: 30 }),
@@ -26,10 +26,11 @@ describe('summarizeOverall', () => {
 
     expect(summary.averageFidelity).toBe(15)
     expect(summary.averageLimit).toBe(25)
+    expect(summary.averageGap).toBe(10)
   })
 
   it('retorna null quando não há nenhum registro casado', () => {
     const records = buildDiscountRecords([pair({ fidelityPercentage: null })])
-    expect(summarizeOverall(records)).toEqual({ averageFidelity: null, averageLimit: null })
+    expect(summarizeOverall(records)).toEqual({ averageFidelity: null, averageLimit: null, averageGap: null })
   })
 })

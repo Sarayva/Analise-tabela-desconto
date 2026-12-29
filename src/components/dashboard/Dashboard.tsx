@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { buildCityCategoryMatrix } from '../../domain/buildCityCategoryMatrix'
+import { findCommonCategories } from '../../domain/commonCategories'
 import { filterRecords } from '../../domain/filterRecords'
 import { summarizeByCategory } from '../../domain/summarizeByCategory'
 import { summarizeByCity } from '../../domain/summarizeByCity'
@@ -19,6 +20,7 @@ import { BulkAdjustmentScreen } from './BulkAdjustmentScreen'
 import { CategoryAnalysisTable } from './CategoryAnalysisTable'
 import { CityCategoryMatrixSection } from './CityCategoryMatrixSection'
 import { CityRankingTable } from './CityRankingTable'
+import { CommonCategoriesNote } from './CommonCategoriesNote'
 import { CorrectionOverview } from './CorrectionOverview'
 import { DetailedRecordsTable } from './DetailedRecordsTable'
 import { ExportButton } from './ExportButton'
@@ -45,6 +47,9 @@ const CITY_COMPARISON_SECTIONS: AppSection[] = ['matriz']
 
 /** Olham sempre a planilha inteira, então a barra de filtros não aparece. */
 const UNFILTERED_SECTIONS: AppSection[] = ['comparar-tabelas', 'categorias-ausentes', 'ajuste-em-massa', 'conferencia']
+
+/** Mostram médias por cidade lado a lado, que só se comparam nas mesmas categorias. */
+const COMMON_AVERAGE_SECTIONS: AppSection[] = ['resumo', 'ranking-cidades']
 
 interface DashboardProps {
   records: DiscountRecord[]
@@ -97,15 +102,36 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   }, [sourceRecords, recordsForMatrix, isCityComparison, city, categoryCode, situation, awaitingStoreSelection])
 
   const gapSummary = useMemo(() => summarizeGapDistribution(recordsForAnalysis), [recordsForAnalysis])
-  const overall = useMemo(() => summarizeOverall(recordsForAnalysis), [recordsForAnalysis])
-  const citySummaries = useMemo(() => summarizeByCity(recordsForAnalysis), [recordsForAnalysis])
+  const commonCategories = useMemo(() => findCommonCategories(records), [records])
+  // O Resumo e o ranking comparam a média de uma cidade com a de outra. Com uma
+  // categoria ou situação escolhida, o recorte já é o que a pessoa quer comparar.
+  const averagedCategories =
+    COMMON_AVERAGE_SECTIONS.includes(activeSection) &&
+    categoryCode === null &&
+    situation === null &&
+    commonCategories.size > 0
+      ? commonCategories
+      : undefined
+  const overall = useMemo(
+    () =>
+      summarizeOverall(
+        averagedCategories
+          ? recordsForAnalysis.filter((record) => averagedCategories.has(record.categoryCode))
+          : recordsForAnalysis,
+      ),
+    [recordsForAnalysis, averagedCategories],
+  )
+  const citySummaries = useMemo(
+    () => summarizeByCity(recordsForAnalysis, averagedCategories),
+    [recordsForAnalysis, averagedCategories],
+  )
   const categorySummaries = useMemo(() => summarizeByCategory(recordsForAnalysis), [recordsForAnalysis])
 
   // O gráfico do Resumo ignora só o filtro de cidade: a escolhida é destacada
   // entre as outras, em vez de aparecer sozinha e sem comparação.
   const citySummariesForChart = useMemo(
-    () => summarizeByCity(filterRecords(records, { city: null, categoryCode, situation })),
-    [records, categoryCode, situation],
+    () => summarizeByCity(filterRecords(records, { city: null, categoryCode, situation }), averagedCategories),
+    [records, categoryCode, situation, averagedCategories],
   )
 
   // O progresso da correção olha a cidade e a categoria filtradas, mas não a
@@ -122,6 +148,10 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   // comparação entre tabelas tem a própria exportação.
   const hasOwnExport = activeSection === 'tabela-detalhada' || usesAllRecords
   const isRecordBasedSection = RECORD_BASED_SECTIONS.includes(activeSection)
+
+  const commonCategoriesNote = averagedCategories && averagedCategories.size < fullMatrix.categories.length && (
+    <CommonCategoriesNote commonCount={averagedCategories.size} totalCount={fullMatrix.categories.length} />
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -171,10 +201,11 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
                   <KpiList
                     averageFidelity={overall.averageFidelity}
                     averageLimit={overall.averageLimit}
-                    averageGap={gapSummary.averageGap}
+                    averageGap={overall.averageGap}
                     unmatchedCount={unmatchedCount}
                   />
                 </InconsistencyCallout>
+                {commonCategoriesNote}
                 <div className="grid items-start gap-6 xl:grid-cols-[2fr_1fr]">
                   <GapByCityChart cities={citySummariesForChart} storeTabelas={storeTabelas} />
                   <GapSummaryPreview summary={gapSummary} />
@@ -183,7 +214,11 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
               </>
             )}
 
-            {activeSection === 'ranking-cidades' && <CityRankingTable cities={citySummaries} storeTabelas={storeTabelas} />}
+            {activeSection === 'ranking-cidades' && (
+              <CityRankingTable cities={citySummaries} storeTabelas={storeTabelas}>
+                {commonCategoriesNote && <div className="mt-3">{commonCategoriesNote}</div>}
+              </CityRankingTable>
+            )}
 
             {activeSection === 'analise-categoria' && <CategoryAnalysisTable categories={categorySummaries} />}
 
