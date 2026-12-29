@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { findScreenOfSection, useNavigationStore } from '../../state/useNavigationStore'
+import { findScreenOfSection, HOME_SECTION, useNavigationStore } from '../../state/useNavigationStore'
 
 interface ScreenHeaderProps {
   /** Ações da tela (ex.: exportar), alinhadas à direita do título. */
@@ -8,7 +8,7 @@ interface ScreenHeaderProps {
   detail?: string
 }
 
-/** Título da tela atual e, quando ela tem mais de uma seção, as abas. */
+/** Título da tela atual, o botão para voltar ao início e, quando a tela tem mais de uma seção, as abas. */
 export function ScreenHeader({ actions, detail }: ScreenHeaderProps) {
   const activeSection = useNavigationStore((state) => state.activeSection)
   const setActiveSection = useNavigationStore((state) => state.setActiveSection)
@@ -17,9 +17,12 @@ export function ScreenHeader({ actions, detail }: ScreenHeaderProps) {
   return (
     <div>
       <div className="flex min-h-9 items-center justify-between gap-4">
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 className="text-2xl font-bold tracking-tight text-ink">{screen.label}</h2>
-          {detail && <p className="text-sm text-muted">{detail}</p>}
+        <div className="flex items-center gap-4">
+          {activeSection !== HOME_SECTION && <HomeButton onClick={() => setActiveSection(HOME_SECTION)} />}
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <h2 className="text-2xl font-bold tracking-tight text-ink">{screen.label}</h2>
+            {detail && <p className="text-sm text-muted">{detail}</p>}
+          </div>
         </div>
         {actions}
       </div>
@@ -45,5 +48,29 @@ export function ScreenHeader({ actions, detail }: ScreenHeaderProps) {
         </nav>
       )}
     </div>
+  )
+}
+
+function HomeButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-subtle"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className="size-4"
+      >
+        <path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6" />
+      </svg>
+      Início
+    </button>
   )
 }

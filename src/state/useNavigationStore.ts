@@ -62,6 +62,9 @@ export const APP_SCREENS: ScreenInfo[] = [
   },
 ]
 
+/** Para onde vão o botão "Início" e o logo do menu. */
+export const HOME_SECTION: AppSection = 'resumo'
+
 /** Tela do menu a que uma aba pertence. */
 export function findScreenOfSection(section: AppSection): ScreenInfo {
   const screen = APP_SCREENS.find((candidate) => candidate.sections.some(({ id }) => id === section))

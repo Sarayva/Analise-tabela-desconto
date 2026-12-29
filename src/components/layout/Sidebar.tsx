@@ -1,5 +1,5 @@
 import logo from '../../assets/logo-para-fundo-escuro.png'
-import { APP_SCREENS, findScreenOfSection, useNavigationStore } from '../../state/useNavigationStore'
+import { APP_SCREENS, findScreenOfSection, HOME_SECTION, useNavigationStore } from '../../state/useNavigationStore'
 import { useThemeStore } from '../../state/useThemeStore'
 import { ScreenIcon } from './ScreenIcon'
 
@@ -14,7 +14,13 @@ export function Sidebar() {
     <aside className="on-dark flex w-60 shrink-0 flex-col border-r border-white/10 bg-sidebar">
       <div className="px-5 pt-5 pb-7">
         {/* O PNG é quadrado com cerca de metade de margem vazia: recorta pelo centro. */}
-        <img src={logo} alt="Farmácias São Paulo" className="-ml-2 aspect-[2100/1250] h-20 object-cover" />
+        <button type="button" onClick={() => setActiveSection(HOME_SECTION)} title="Ir para o início" className="block">
+          <img
+            src={logo}
+            alt="Farmácias São Paulo, ir para o início"
+            className="-ml-2 aspect-[2100/1250] h-20 object-cover"
+          />
+        </button>
         <h1 className="mt-3 text-sm font-medium text-on-dark-2">Analisador de Descontos</h1>
       </div>
 
