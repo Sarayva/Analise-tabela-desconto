@@ -41,7 +41,6 @@ export const APP_SCREENS: ScreenInfo[] = [
       { id: 'ranking-cidades', label: 'Cidades' },
       { id: 'analise-categoria', label: 'Categorias' },
       { id: 'matriz', label: 'Matriz' },
-      { id: 'categorias-ausentes', label: 'Categorias ausentes' },
     ],
   },
   {
@@ -50,6 +49,7 @@ export const APP_SCREENS: ScreenInfo[] = [
     description: 'Ajustar e exportar',
     sections: [
       { id: 'tabela-detalhada', label: 'Tabela detalhada' },
+      { id: 'categorias-ausentes', label: 'Categorias ausentes' },
       { id: 'ajuste-em-massa', label: 'Ajuste em massa' },
       { id: 'conferencia', label: 'Conferência' },
     ],

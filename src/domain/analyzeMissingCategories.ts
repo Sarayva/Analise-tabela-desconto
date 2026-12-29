@@ -1,56 +1,88 @@
-import { matrixKey, type CityCategoryMatrix } from './buildCityCategoryMatrix'
+import { adjustmentKey, resolveAdjustedValues } from './resolveAdjustedValues'
+import { compareTabelas } from './tabelaDisplayLabel'
+import type { Adjustment, DiscountRecord } from './types'
 
-export interface CategoryRef {
+/** Em quais tabelas uma categoria existe e em quais falta, numa das abas de desconto. */
+export interface CategoryPresence {
+  presentIn: string[]
+  missingIn: string[]
+}
+
+export interface IncompleteCategory {
   code: number
   description: string
+  fidelity: CategoryPresence
+  limit: CategoryPresence
 }
 
-export interface MissingCategoriesByCity {
-  city: string
-  missingCategories: CategoryRef[]
-}
-
-export interface CategoryAbsence extends CategoryRef {
-  missingInCities: string[]
-  presentInCities: string[]
+export interface TabelaAbsence {
+  tabela: string
+  missingInFidelity: number
+  missingInLimit: number
 }
 
 export interface MissingCategoryAnalysis {
-  /** Uma entrada por cidade, ordenada da que tem mais categorias ausentes para a que tem menos. */
-  byCity: MissingCategoriesByCity[]
-  /** Categorias ausentes em pelo menos uma cidade, ordenadas da mais ausente para a menos. */
-  categoriesWithAnyAbsence: CategoryAbsence[]
-  /** Categorias que só aparecem em uma única cidade. */
-  exclusiveCategories: CategoryAbsence[]
+  totalCategories: number
+  /** Categorias que faltam em ao menos uma tabela, da que falta em mais lugares para a que falta em menos. */
+  incompleteCategories: IncompleteCategory[]
+  /** Todas as tabelas, da que tem mais categorias faltando para a que tem menos. */
+  byTabela: TabelaAbsence[]
 }
 
 /**
- * Aponta onde a estrutura de categorias diverge entre cidades. Não julga se a
- * ausência é um erro — só descreve onde ela ocorre; a interpretação é do usuário.
+ * Toda tabela deve ter as mesmas categorias, na Fidelidade e no Limite. Aponta
+ * onde isso não acontece, contando cada aba em separado: uma categoria só na
+ * Fidelidade ainda falta no Limite. Um valor preenchido por ajuste conta como
+ * presente, porque vai para a planilha exportada.
  */
-export function analyzeMissingCategories(matrix: CityCategoryMatrix): MissingCategoryAnalysis {
-  const byCity: MissingCategoriesByCity[] = matrix.cities
-    .map((city) => ({
-      city,
-      missingCategories: matrix.categories.filter(
-        (category) => !matrix.cellByKey.has(matrixKey(city, category.code)),
-      ),
-    }))
-    .sort((a, b) => b.missingCategories.length - a.missingCategories.length)
+export function analyzeMissingCategories(
+  records: DiscountRecord[],
+  adjustments: Record<string, Adjustment>,
+): MissingCategoryAnalysis {
+  const tabelas = Array.from(new Set(records.map((record) => record.city))).sort(compareTabelas)
+  const categories = new Map<number, { description: string; fidelityIn: Set<string>; limitIn: Set<string> }>()
 
-  const categoriesWithAnyAbsence: CategoryAbsence[] = []
-  const exclusiveCategories: CategoryAbsence[] = []
-
-  for (const category of matrix.categories) {
-    const presentInCities = matrix.cities.filter((city) => matrix.cellByKey.has(matrixKey(city, category.code)))
-    const missingInCities = matrix.cities.filter((city) => !presentInCities.includes(city))
-    const entry: CategoryAbsence = { ...category, missingInCities, presentInCities }
-
-    if (missingInCities.length > 0) categoriesWithAnyAbsence.push(entry)
-    if (presentInCities.length === 1) exclusiveCategories.push(entry)
+  for (const record of records) {
+    let category = categories.get(record.categoryCode)
+    if (!category) {
+      category = { description: record.categoryDescription, fidelityIn: new Set(), limitIn: new Set() }
+      categories.set(record.categoryCode, category)
+    }
+    const { fidelity, limit } = resolveAdjustedValues(
+      record,
+      adjustments[adjustmentKey(record.city, record.categoryCode)],
+    )
+    if (fidelity !== null) category.fidelityIn.add(record.city)
+    if (limit !== null) category.limitIn.add(record.city)
   }
 
-  categoriesWithAnyAbsence.sort((a, b) => b.missingInCities.length - a.missingInCities.length)
+  const incompleteCategories = Array.from(categories, ([code, { description, fidelityIn, limitIn }]) => ({
+    code,
+    description,
+    fidelity: splitByPresence(tabelas, fidelityIn),
+    limit: splitByPresence(tabelas, limitIn),
+  }))
+    .filter((category) => countAbsences(category) > 0)
+    .sort((a, b) => countAbsences(b) - countAbsences(a) || a.code - b.code)
 
-  return { byCity, categoriesWithAnyAbsence, exclusiveCategories }
+  const byTabela = tabelas
+    .map((tabela) => ({
+      tabela,
+      missingInFidelity: incompleteCategories.filter(({ fidelity }) => fidelity.missingIn.includes(tabela)).length,
+      missingInLimit: incompleteCategories.filter(({ limit }) => limit.missingIn.includes(tabela)).length,
+    }))
+    .sort((a, b) => b.missingInFidelity + b.missingInLimit - (a.missingInFidelity + a.missingInLimit))
+
+  return { totalCategories: categories.size, incompleteCategories, byTabela }
+}
+
+function splitByPresence(tabelas: string[], presentIn: Set<string>): CategoryPresence {
+  return {
+    presentIn: tabelas.filter((tabela) => presentIn.has(tabela)),
+    missingIn: tabelas.filter((tabela) => !presentIn.has(tabela)),
+  }
+}
+
+function countAbsences({ fidelity, limit }: IncompleteCategory): number {
+  return fidelity.missingIn.length + limit.missingIn.length
 }

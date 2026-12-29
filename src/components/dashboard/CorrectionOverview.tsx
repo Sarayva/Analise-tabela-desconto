@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { analyzeMissingCategories } from '../../domain/analyzeMissingCategories'
 import {
   type CorrectionProgress,
   summarizeCorrectionProgress,
@@ -9,6 +10,7 @@ import type { DiscountRecord } from '../../domain/types'
 import { exportPlanilhaToExcel } from '../../export/exportPlanilhaToExcel'
 import { exportTabelaToExcel } from '../../export/exportTabelaToExcel'
 import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
+import { useNavigationStore } from '../../state/useNavigationStore'
 import { usePlanilhaStore } from '../../state/usePlanilhaStore'
 import { formatCount } from './format'
 
@@ -31,7 +33,10 @@ export function CorrectionOverview({ allRecords, recordsInScope, filteredTabela 
 
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-5 rounded-lg border border-line bg-surface p-5">
-      <ProgressSummary progress={progress} />
+      <div className="min-w-0 flex-1 basis-72">
+        <ProgressSummary progress={progress} />
+        <MissingCategoriesNotice allRecords={allRecords} />
+      </div>
       {/* A key faz a escolha acompanhar o filtro de cidade quando ele muda. */}
       <AdjustedExport key={filteredTabela ?? ''} allRecords={allRecords} initialTabela={filteredTabela ?? ''} />
     </div>
@@ -42,7 +47,7 @@ function ProgressSummary({ progress }: { progress: CorrectionProgress }) {
   const { total, corrected, createdByAdjustment } = progress
 
   return (
-    <div className="min-w-0 flex-1 basis-72">
+    <div>
       {total === 0 ? (
         <p className="text-base font-semibold text-ink">Nenhuma inconsistência na planilha para este filtro</p>
       ) : (
@@ -71,6 +76,29 @@ function ProgressSummary({ progress }: { progress: CorrectionProgress }) {
         </p>
       )}
     </div>
+  )
+}
+
+/** Olha todas as tabelas, mesmo com filtro: só dá para saber o que falta comparando com as outras. */
+function MissingCategoriesNotice({ allRecords }: { allRecords: DiscountRecord[] }) {
+  const adjustments = useAdjustmentsStore((state) => state.adjustments)
+  const setActiveSection = useNavigationStore((state) => state.setActiveSection)
+  const count = useMemo(
+    () => analyzeMissingCategories(allRecords, adjustments).incompleteCategories.length,
+    [allRecords, adjustments],
+  )
+  if (count === 0) return null
+
+  return (
+    <p className="mt-4 text-sm text-warn">
+      <span aria-hidden="true">⚠ </span>
+      {count === 1
+        ? '1 categoria não está em todas as tabelas.'
+        : `${formatCount(count)} categorias não estão em todas as tabelas.`}{' '}
+      <button type="button" onClick={() => setActiveSection('categorias-ausentes')} className="link">
+        Ver onde faltam
+      </button>
+    </p>
   )
 }
 

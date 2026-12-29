@@ -14,3 +14,8 @@ export function isOutOfTownTabela(tabela: string): boolean {
 export function tabelaDisplayLabel(tabela: string): string {
   return isOutOfTownTabela(tabela) ? tabela : `Maringá — ${tabela}`
 }
+
+/** Ordem alfabética pelo nome que aparece na tela. */
+export function compareTabelas(a: string, b: string): number {
+  return tabelaDisplayLabel(a).localeCompare(tabelaDisplayLabel(b), 'pt-BR')
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { analyzeMissingCategories } from '../analyzeMissingCategories'
-import { buildCityCategoryMatrix } from '../buildCityCategoryMatrix'
 import { buildDiscountRecords } from '../buildDiscountRecords'
+import { adjustmentKey } from '../resolveAdjustedValues'
 import type { EntryPair } from '../types'
 
 function pair(overrides: Partial<EntryPair>): EntryPair {
@@ -16,59 +16,80 @@ function pair(overrides: Partial<EntryPair>): EntryPair {
 }
 
 describe('analyzeMissingCategories', () => {
-  it('aponta categorias ausentes por cidade', () => {
-    const records = buildDiscountRecords([
-      pair({ city: 'Loanda', categoryCode: 1, categoryDescription: 'A' }),
-      pair({ city: 'Loanda', categoryCode: 2, categoryDescription: 'B' }),
-      pair({ city: 'Jandaia', categoryCode: 1, categoryDescription: 'A' }),
-      // Jandaia não tem a categoria 2
-    ])
-    const matrix = buildCityCategoryMatrix(records)
+  it('não aponta nada quando todas as tabelas têm as mesmas categorias nas duas abas', () => {
+    const records = buildDiscountRecords([pair({ city: 'Loanda' }), pair({ city: 'Jandaia' })])
 
-    const analysis = analyzeMissingCategories(matrix)
-    const jandaia = analysis.byCity.find((c) => c.city === 'Jandaia')!
-    const loanda = analysis.byCity.find((c) => c.city === 'Loanda')!
-
-    expect(jandaia.missingCategories).toEqual([{ code: 2, description: 'B' }])
-    expect(loanda.missingCategories).toEqual([])
+    expect(analyzeMissingCategories(records, {})).toEqual({
+      totalCategories: 1,
+      incompleteCategories: [],
+      byTabela: [
+        { tabela: 'Jandaia', missingInFidelity: 0, missingInLimit: 0 },
+        { tabela: 'Loanda', missingInFidelity: 0, missingInLimit: 0 },
+      ],
+    })
   })
 
-  it('ordena cidades da que tem mais categorias ausentes para a que tem menos', () => {
+  it('aponta a categoria que falta numa tabela inteira', () => {
+    const records = buildDiscountRecords([
+      pair({ city: 'Loanda', categoryCode: 1 }),
+      pair({ city: 'Loanda', categoryCode: 2, categoryDescription: 'SO EM LOANDA' }),
+      pair({ city: 'Jandaia', categoryCode: 1 }),
+    ])
+
+    const analysis = analyzeMissingCategories(records, {})
+
+    expect(analysis.totalCategories).toBe(2)
+    expect(analysis.incompleteCategories).toEqual([
+      {
+        code: 2,
+        description: 'SO EM LOANDA',
+        fidelity: { presentIn: ['Loanda'], missingIn: ['Jandaia'] },
+        limit: { presentIn: ['Loanda'], missingIn: ['Jandaia'] },
+      },
+    ])
+    expect(analysis.byTabela[0]).toEqual({ tabela: 'Jandaia', missingInFidelity: 1, missingInLimit: 1 })
+  })
+
+  it('aponta a categoria que só existe de um lado, mesmo estando em todas as tabelas', () => {
+    const records = buildDiscountRecords([
+      pair({ city: 'Loanda', limitPercentage: null }),
+      pair({ city: 'Jandaia' }),
+    ])
+
+    const [category] = analyzeMissingCategories(records, {}).incompleteCategories
+
+    expect(category.fidelity.missingIn).toEqual([])
+    expect(category.limit).toEqual({ presentIn: ['Jandaia'], missingIn: ['Loanda'] })
+  })
+
+  it('trata desconto de 0% como categoria presente', () => {
+    const records = buildDiscountRecords([pair({ fidelityPercentage: 0, limitPercentage: 0 })])
+
+    expect(analyzeMissingCategories(records, {}).incompleteCategories).toEqual([])
+  })
+
+  it('conta como presente o lado que já foi preenchido por ajuste', () => {
+    const records = buildDiscountRecords([pair({ limitPercentage: null })])
+    const adjustments = { [adjustmentKey('Loanda', 1)]: { fidelity: null, limit: 20 } }
+
+    expect(analyzeMissingCategories(records, adjustments).incompleteCategories).toEqual([])
+  })
+
+  it('ordena da categoria e da tabela com mais faltas para as com menos', () => {
     const records = buildDiscountRecords([
       pair({ city: 'Loanda', categoryCode: 1 }),
       pair({ city: 'Loanda', categoryCode: 2 }),
       pair({ city: 'Loanda', categoryCode: 3 }),
       pair({ city: 'Jandaia', categoryCode: 1 }),
+      pair({ city: 'Jandaia', categoryCode: 2, limitPercentage: null }),
+      pair({ city: 'Sarandi', categoryCode: 1 }),
+      pair({ city: 'Sarandi', categoryCode: 2 }),
+      pair({ city: 'Sarandi', categoryCode: 3 }),
     ])
-    const matrix = buildCityCategoryMatrix(records)
 
-    const [first] = analyzeMissingCategories(matrix).byCity
-    expect(first.city).toBe('Jandaia')
-    expect(first.missingCategories).toHaveLength(2)
-  })
+    const analysis = analyzeMissingCategories(records, {})
 
-  it('identifica categorias exclusivas de uma única cidade', () => {
-    const records = buildDiscountRecords([
-      pair({ city: 'Loanda', categoryCode: 1, categoryDescription: 'SO EM LOANDA' }),
-      pair({ city: 'Loanda', categoryCode: 2, categoryDescription: 'EM TODAS' }),
-      pair({ city: 'Jandaia', categoryCode: 2, categoryDescription: 'EM TODAS' }),
-    ])
-    const matrix = buildCityCategoryMatrix(records)
-
-    const analysis = analyzeMissingCategories(matrix)
-
-    expect(analysis.exclusiveCategories).toEqual([
-      { code: 1, description: 'SO EM LOANDA', missingInCities: ['Jandaia'], presentInCities: ['Loanda'] },
-    ])
-  })
-
-  it('não lista categorias presentes em todas as cidades como ausência', () => {
-    const records = buildDiscountRecords([
-      pair({ city: 'Loanda', categoryCode: 1 }),
-      pair({ city: 'Jandaia', categoryCode: 1 }),
-    ])
-    const matrix = buildCityCategoryMatrix(records)
-
-    expect(analyzeMissingCategories(matrix).categoriesWithAnyAbsence).toEqual([])
+    expect(analysis.incompleteCategories.map(({ code }) => code)).toEqual([3, 2])
+    expect(analysis.byTabela.map(({ tabela }) => tabela)).toEqual(['Jandaia', 'Loanda', 'Sarandi'])
   })
 })

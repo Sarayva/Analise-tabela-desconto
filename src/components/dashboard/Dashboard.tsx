@@ -38,11 +38,11 @@ const RECORD_BASED_SECTIONS: AppSection[] = [
   'tabela-detalhada',
 ]
 
-/** Comparam todas as cidades lado a lado: só o filtro de Categoria se aplica. */
-const CITY_COMPARISON_SECTIONS: AppSection[] = ['matriz', 'categorias-ausentes']
+/** Compara todas as cidades lado a lado: só o filtro de Categoria se aplica. */
+const CITY_COMPARISON_SECTIONS: AppSection[] = ['matriz']
 
 /** Olham sempre a planilha inteira, então a barra de filtros não aparece. */
-const UNFILTERED_SECTIONS: AppSection[] = ['ajuste-em-massa', 'conferencia']
+const UNFILTERED_SECTIONS: AppSection[] = ['categorias-ausentes', 'ajuste-em-massa', 'conferencia']
 
 interface DashboardProps {
   records: DiscountRecord[]
@@ -71,9 +71,9 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
 
   const fullMatrix = useMemo(() => buildCityCategoryMatrix(records), [records])
 
-  // A Matriz e as Categorias ausentes existem pra comparar cidades/tabelas
-  // lado a lado — por isso ignoram o filtro de Cidade/Loja do topo (que serve
-  // pra focar numa loja específica nas outras telas) e sempre mostram todas.
+  // A Matriz existe pra comparar cidades/tabelas lado a lado — por isso
+  // ignora o filtro de Cidade/Loja do topo (que serve pra focar numa loja
+  // específica nas outras telas) e sempre mostra todas.
   // Só a Categoria escopa as linhas; Situação não faz sentido aqui, pois
   // "ausente" (sem registro) e "não bate com a situação escolhida" (registro
   // filtrado) ficariam visualmente indistinguíveis.
@@ -188,7 +188,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
 
       {activeSection === 'matriz' && <CityCategoryMatrixSection matrix={matrix} storeTabelas={storeTabelas} />}
 
-      {activeSection === 'categorias-ausentes' && <MissingCategoriesSummary matrix={matrix} />}
+      {activeSection === 'categorias-ausentes' && <MissingCategoriesSummary allRecords={records} />}
     </div>
   )
 }
