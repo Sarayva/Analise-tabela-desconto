@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Sidebar } from './components/layout/Sidebar'
 import { Dashboard } from './components/dashboard/Dashboard'
 import { NoDataPrompt } from './components/layout/NoDataPrompt'
@@ -14,16 +14,22 @@ function App() {
   const theme = useThemeStore((state) => state.theme)
   const isRestoring = usePlanilhaStore((state) => state.isRestoring)
   const { records } = useAnalysisData()
+  const mainRef = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
 
+  // A área de conteúdo é a mesma em todas as telas: sem isto, a próxima abriria já rolada.
+  useLayoutEffect(() => {
+    mainRef.current?.scrollTo(0, 0)
+  }, [activeSection])
+
   return (
     <div className="flex h-screen bg-canvas text-ink">
       <Sidebar />
 
-      <main className="flex-1 overflow-y-auto">
+      <main ref={mainRef} className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl px-6 py-6 xl:max-w-[1440px] 2xl:max-w-[1800px]">
           {isRestoring ? (
             <p className="text-sm text-muted" role="status">

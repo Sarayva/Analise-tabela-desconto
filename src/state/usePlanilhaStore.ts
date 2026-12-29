@@ -26,7 +26,8 @@ interface PlanilhaStoreState {
   isRestoring: boolean
   /** O navegador não deixou ler a planilha salva (ex.: armazenamento bloqueado). */
   restoreFailed: boolean
-  loadFile: (file: File) => Promise<void>
+  /** Devolve se o arquivo pôde ser usado. */
+  loadFile: (file: File) => Promise<boolean>
   restoreSavedFile: () => Promise<void>
   /** Remove a planilha da análise e do navegador. */
   clearFile: () => Promise<void>
@@ -45,7 +46,7 @@ export const usePlanilhaStore = create<PlanilhaStoreState>((set) => ({
     const result = await loadPlanilha(file)
     if (!result.ok) {
       set({ isReading: false, error: result.error })
-      return
+      return false
     }
 
     const { entries } = result.value
@@ -56,6 +57,7 @@ export const usePlanilhaStore = create<PlanilhaStoreState>((set) => ({
     const uploadedAt = new Date().toISOString()
     const isSaved = await trySavePlanilha(file, uploadedAt)
     set({ isReading: false, restoreFailed: false, planilha: { file, data: result.value, uploadedAt, isSaved } })
+    return true
   },
 
   restoreSavedFile: async () => {

@@ -1,3 +1,4 @@
+import { sendPlanilha } from '../../state/sendPlanilha'
 import { usePlanilhaStore } from '../../state/usePlanilhaStore'
 import { formatCount, formatDateTime } from '../dashboard/format'
 import { MissingDataNotice } from '../quality/MissingDataNotice'
@@ -6,7 +7,7 @@ import { SavedFileNotice } from './SavedFileNotice'
 
 /** Só o envio da planilha. O resultado da leitura fica em Corrigir → Conferência. */
 export function UploadScreen() {
-  const { planilha, isReading, error, loadFile } = usePlanilhaStore()
+  const { planilha, isReading, error } = usePlanilhaStore()
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -40,7 +41,7 @@ export function UploadScreen() {
 
         <MissingDataNotice />
 
-        <FileDropZone label="Planilha de descontos" hasFile={planilha !== null} onFileSelected={loadFile} />
+        <FileDropZone label="Planilha de descontos" hasFile={planilha !== null} onFileSelected={sendPlanilha} />
 
         <details>
           <summary className="cursor-pointer text-sm font-medium text-ink">Como a planilha deve ser</summary>
