@@ -4,6 +4,41 @@ Todas as mudanças relevantes do projeto ficam documentadas aqui. O formato
 segue livremente o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [2.0.0] - 2026-12-29
+
+Interface refeita. As regras de cálculo do GAP e o formato dos arquivos não
+mudaram, e a lista de lojas e os ajustes já salvos no navegador continuam
+valendo.
+
+### Adicionado
+- As planilhas enviadas ficam salvas no navegador e voltam na próxima visita.
+  "Limpar planilhas" apaga a cópia salva.
+- Corrigir: contador de inconsistências corrigidas, aviso quando um ajuste cria
+  uma inconsistência nova ou sai da faixa de 0% a 100%, e botão para mostrar só
+  o que falta corrigir.
+- Corrigir: a tabela de qualquer cidade pode ser exportada, não só as que têm
+  inconsistência.
+- Resumo: gráfico do GAP médio por cidade e distribuição das situações.
+- Matriz: valor escrito em cada célula e contorno nas inconsistências.
+- Tema escuro.
+
+### Alterado
+- As 9 telas do menu viraram 4: Resumo, Comparar, Corrigir e Dados.
+- Identidade visual da Farmácias São Paulo, com cor, logo e ícone da marca.
+- Os arquivos são enviados só na tela Dados, que também recebe a lista de lojas
+  (antes em "Configurações"). As validações foram para Corrigir → Conferência.
+- Corrigir não tem mais o "Exportar para Excel" geral, que leva os valores
+  originais e se confundia com a exportação da tabela já ajustada.
+- Na Matriz e em Categorias ausentes, a exportação deixa de herdar o filtro de
+  cidade das outras telas e leva o que está à vista.
+- Dependências atualizadas, sem vulnerabilidades conhecidas no `npm audit`
+  (Vite 8.4, Vitest 5.1).
+
+### Corrigido
+- Um arquivo `.txt` sem nenhuma loja apagava a lista de lojas salva. Agora é
+  recusado, e a lista anterior continua valendo.
+- Escolher de novo o mesmo arquivo, depois de corrigi-lo, podia não ter efeito.
+
 ## [1.3.0] - 2026-10-02
 
 ### Adicionado
