@@ -1,5 +1,5 @@
 import { selectByTabela } from '../../domain/resolveCityFilterSelection'
-import type { StoreTabela } from '../../domain/resolveStoreTabelas'
+import type { StoreTabela } from '../../domain/types'
 import type { CitySummary } from '../../domain/summarizeByCity'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import { useFilterStore } from '../../state/useFilterStore'

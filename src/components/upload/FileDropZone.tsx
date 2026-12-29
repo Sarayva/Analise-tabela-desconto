@@ -1,46 +1,32 @@
 import { useRef, useState } from 'react'
-import { ACCEPTED_EXTENSIONS } from '../../config/fileFormat'
+import { PLANILHA_EXTENSIONS } from '../../config/fileFormat'
 
 interface FileDropZoneProps {
-  /** O que está sendo enviado, para leitores de tela (ex.: "Desconto Fidelidade"). */
+  /** O que está sendo enviado, para leitores de tela (ex.: "Planilha de descontos"). */
   label: string
   /** Já há um arquivo em uso: a área encolhe e passa a oferecer a troca. */
   hasFile: boolean
-  onFilesSelected: (files: File[]) => void
-  /** Permite selecionar mais de um arquivo de uma vez (ex.: lojas de fora + Maringá). */
-  multiple?: boolean
-  /** Extensões aceitas — por padrão, os formatos de planilha (.xlsx/.xls/.csv). */
-  acceptedExtensions?: readonly string[]
+  onFileSelected: (file: File) => void
 }
 
-/** Área de envio: arrastar arquivos ou clicar para escolher. */
-export function FileDropZone({
-  label,
-  hasFile,
-  onFilesSelected,
-  multiple = false,
-  acceptedExtensions = ACCEPTED_EXTENSIONS,
-}: FileDropZoneProps) {
+/** Área de envio: arrastar o arquivo ou clicar para escolher. */
+export function FileDropZone({ label, hasFile, onFileSelected }: FileDropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [isDraggingOver, setIsDraggingOver] = useState(false)
 
-  const title = hasFile
-    ? 'Arraste ou clique para substituir'
-    : multiple
-      ? 'Arraste os arquivos aqui ou clique para escolher'
-      : 'Arraste o arquivo aqui ou clique para escolher'
-  const formats = `${acceptedExtensions.join(', ')}${multiple ? '. Se for mais de um (ex.: lojas de fora e Maringá), envie todos juntos' : ''}`
+  const title = hasFile ? 'Arraste ou clique para substituir' : 'Arraste o arquivo aqui ou clique para escolher'
+  const formats = PLANILHA_EXTENSIONS.join(', ')
 
   function handleFiles(files: FileList | null) {
-    if (!files || files.length === 0) return
-    onFilesSelected(Array.from(files))
+    const file = files?.[0]
+    if (file) onFileSelected(file)
   }
 
   return (
     <>
       <button
         type="button"
-        aria-label={`${label}: ${title}. Formatos: ${formats}`}
+        aria-label={`${label}: ${title}. Formato: ${formats}`}
         onClick={() => inputRef.current?.click()}
         onDragOver={(event) => {
           event.preventDefault()
@@ -63,8 +49,7 @@ export function FileDropZone({
       <input
         ref={inputRef}
         type="file"
-        multiple={multiple}
-        accept={acceptedExtensions.join(',')}
+        accept={PLANILHA_EXTENSIONS.join(',')}
         tabIndex={-1}
         aria-hidden="true"
         className="sr-only"

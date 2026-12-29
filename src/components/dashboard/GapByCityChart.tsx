@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { NO_CITY_SELECTION, selectByTabela } from '../../domain/resolveCityFilterSelection'
-import type { StoreTabela } from '../../domain/resolveStoreTabelas'
+import type { StoreTabela } from '../../domain/types'
 import type { CitySummary } from '../../domain/summarizeByCity'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import { useFilterStore } from '../../state/useFilterStore'
@@ -95,7 +95,7 @@ function CityBar({ city, scale, isSelected, isDimmed, onClick }: CityBarProps) {
       <span className={`truncate ${isSelected ? 'font-semibold text-ink' : 'text-ink-2'}`}>{label}</span>
 
       {gap === null ? (
-        <span className="text-xs text-muted">Sem dados nos dois arquivos</span>
+        <span className="text-xs text-muted">Sem Fidelidade e Limite juntos</span>
       ) : (
         <GapBar gap={gap} scale={scale} isDimmed={isDimmed} />
       )}

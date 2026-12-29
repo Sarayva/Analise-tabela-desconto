@@ -1,4 +1,4 @@
-import type { StoreTabela } from '../../domain/resolveStoreTabelas'
+import type { StoreTabela } from '../../domain/types'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord } from '../../domain/types'
 import { formatPercentage, formatPoints } from './format'

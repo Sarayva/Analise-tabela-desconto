@@ -28,10 +28,10 @@ export function needsCorrection(status: CorrectionStatus): boolean {
 }
 
 export interface CorrectionProgress {
-  /** Inconsistências que vieram nas planilhas. */
+  /** Inconsistências que vieram na planilha. */
   total: number
   corrected: number
-  /** Inconsistências que não existiam nas planilhas e surgiram por causa de um ajuste. */
+  /** Inconsistências que não existiam na planilha e surgiram por causa de um ajuste. */
   createdByAdjustment: number
   /** O que ainda precisa de correção: as pendentes mais as criadas por ajuste. */
   remaining: number

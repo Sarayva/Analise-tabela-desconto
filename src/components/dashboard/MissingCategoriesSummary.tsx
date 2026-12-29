@@ -26,7 +26,7 @@ export function MissingCategoriesSummary({ matrix }: MissingCategoriesSummaryPro
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-ink-2">
-        Uma categoria está ausente quando não aparece para a cidade em nenhum dos dois arquivos. Pode ser uma falha no
+        Uma categoria está ausente quando não aparece para a cidade nem na Fidelidade nem no Limite. Pode ser uma falha no
         cadastro ou uma escolha comercial, então vale conferir.
       </p>
 

@@ -8,10 +8,11 @@ import { summarizeOverall } from '../../domain/summarizeOverall'
 import type { DiscountRecord } from '../../domain/types'
 import { useAnalysisData } from '../../state/useAnalysisData'
 import { useFilterStore } from '../../state/useFilterStore'
-import { useUploadStore } from '../../state/useUploadStore'
+import { usePlanilhaStore } from '../../state/usePlanilhaStore'
 import type { AppSection } from '../../state/useNavigationStore'
 import { ScreenHeader } from '../layout/ScreenHeader'
 import { DataCheckSection } from '../quality/DataCheckSection'
+import { MissingDataNotice } from '../quality/MissingDataNotice'
 import { AwaitingStoreSelection } from './AwaitingStoreSelection'
 import { BulkAdjustmentScreen } from './BulkAdjustmentScreen'
 import { CategoryAnalysisTable } from './CategoryAnalysisTable'
@@ -21,7 +22,7 @@ import { CorrectionOverview } from './CorrectionOverview'
 import { DetailedRecordsTable } from './DetailedRecordsTable'
 import { ExportButton } from './ExportButton'
 import { FilterBar } from './FilterBar'
-import { describeUploadDates } from './format'
+import { formatDate } from './format'
 import { GapByCityChart } from './GapByCityChart'
 import { GapSummaryPreview } from './GapSummaryPreview'
 import { InconsistencyCallout } from './InconsistencyCallout'
@@ -40,7 +41,7 @@ const RECORD_BASED_SECTIONS: AppSection[] = [
 /** Comparam todas as cidades lado a lado: só o filtro de Categoria se aplica. */
 const CITY_COMPARISON_SECTIONS: AppSection[] = ['matriz', 'categorias-ausentes']
 
-/** Olham sempre as planilhas inteiras, então a barra de filtros não aparece. */
+/** Olham sempre a planilha inteira, então a barra de filtros não aparece. */
 const UNFILTERED_SECTIONS: AppSection[] = ['ajuste-em-massa', 'conferencia']
 
 interface DashboardProps {
@@ -57,8 +58,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   const situation = useFilterStore((state) => state.situation)
 
   const { storeTabelas } = useAnalysisData()
-  const fidelityUploadedAt = useUploadStore((state) => state.fidelidade.uploadedAt)
-  const limitUploadedAt = useUploadStore((state) => state.limite.uploadedAt)
+  const uploadedAt = usePlanilhaStore((state) => state.planilha?.uploadedAt)
 
   // Uma cidade com lojas em mais de uma tabela (hoje, só Maringá) fica sem
   // filtro efetivo (`city: null`) até uma loja específica ser escolhida —
@@ -67,6 +67,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   const awaitingStoreCity = storeCode === null && city === null ? realCity : null
   const awaitingStoreSelection = awaitingStoreCity !== null
   const isCityComparison = CITY_COMPARISON_SECTIONS.includes(activeSection)
+  const usesAllRecords = UNFILTERED_SECTIONS.includes(activeSection)
 
   const fullMatrix = useMemo(() => buildCityCategoryMatrix(records), [records])
 
@@ -110,8 +111,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
 
   const unmatchedCount = recordsForAnalysis.filter((record) => record.situation === 'sem_par').length
 
-  const usesAllRecords = UNFILTERED_SECTIONS.includes(activeSection)
-  // Este Excel leva os valores originais das planilhas; em Corrigir ele se
+  // Este Excel leva os valores originais da planilha; em Corrigir ele se
   // confundiria com o "Exportar tabela da cidade", que leva os ajustes.
   const isCorrectionSection = activeSection === 'tabela-detalhada' || usesAllRecords
   const isRecordBasedSection = RECORD_BASED_SECTIONS.includes(activeSection)
@@ -119,9 +119,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   return (
     <div className="flex flex-col gap-6">
       <ScreenHeader
-        detail={
-          fidelityUploadedAt && limitUploadedAt ? describeUploadDates(fidelityUploadedAt, limitUploadedAt) : undefined
-        }
+        detail={uploadedAt && `Planilha enviada em ${formatDate(uploadedAt)}`}
         actions={
           !isCorrectionSection &&
           recordsForAnalysis.length > 0 && (
@@ -129,6 +127,8 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
           )
         }
       />
+
+      {activeSection === 'resumo' && <MissingDataNotice />}
 
       {!usesAllRecords && (
         <FilterBar

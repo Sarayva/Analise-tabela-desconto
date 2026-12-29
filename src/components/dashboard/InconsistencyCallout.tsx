@@ -32,7 +32,7 @@ function NoInconsistencies({ totalWithGap }: { totalWithGap: number }) {
       <h3 className="text-2xl font-semibold tracking-tight text-on-dark">Nenhuma inconsistência no filtro atual</h3>
       <p className="mt-1 text-sm text-on-dark-2">
         {totalWithGap === 0
-          ? 'Nenhuma combinação deste filtro está nos dois arquivos, então não há o que comparar.'
+          ? 'Nenhuma combinação deste filtro tem Fidelidade e Limite, então não há o que comparar.'
           : 'Em nenhuma combinação a Fidelidade passa do Limite.'}
       </p>
     </div>

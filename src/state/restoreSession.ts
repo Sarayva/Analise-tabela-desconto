@@ -1,13 +1,10 @@
 import { useNavigationStore } from './useNavigationStore'
-import { useUploadStore } from './useUploadStore'
+import { usePlanilhaStore } from './usePlanilhaStore'
 
-/** Na abertura do painel, recupera as planilhas salvas e, se a análise já estiver completa, abre direto no Resumo. */
+/** Na abertura do painel, recupera a planilha salva e, se ela estiver em condições de análise, abre direto no Resumo. */
 export async function restoreSession(): Promise<void> {
-  await useUploadStore.getState().restoreSavedFiles()
+  await usePlanilhaStore.getState().restoreSavedFile()
 
-  const { fidelidade, limite } = useUploadStore.getState()
   const { activeSection, setActiveSection } = useNavigationStore.getState()
-  if (fidelidade.status === 'pronto' && limite.status === 'pronto' && activeSection === 'upload') {
-    setActiveSection('resumo')
-  }
+  if (usePlanilhaStore.getState().planilha && activeSection === 'upload') setActiveSection('resumo')
 }

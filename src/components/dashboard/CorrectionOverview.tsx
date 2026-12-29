@@ -42,7 +42,7 @@ function ProgressSummary({ progress }: { progress: CorrectionProgress }) {
   return (
     <div className="min-w-0 flex-1 basis-72">
       {total === 0 ? (
-        <p className="text-base font-semibold text-ink">Nenhuma inconsistência nas planilhas para este filtro</p>
+        <p className="text-base font-semibold text-ink">Nenhuma inconsistência na planilha para este filtro</p>
       ) : (
         <>
           <p className="text-base text-ink-2">

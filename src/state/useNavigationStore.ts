@@ -57,8 +57,8 @@ export const APP_SCREENS: ScreenInfo[] = [
   {
     id: 'dados',
     label: 'Dados',
-    description: 'Envio de arquivos',
-    sections: [{ id: 'upload', label: 'Envio de arquivos' }],
+    description: 'Envio da planilha',
+    sections: [{ id: 'upload', label: 'Envio da planilha' }],
   },
 ]
 

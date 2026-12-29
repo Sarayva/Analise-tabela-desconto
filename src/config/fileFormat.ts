@@ -1,11 +1,13 @@
 import type { SourceFile } from '../domain/types'
 
+/** Formatos aceitos no relatório de cupons. */
 export const ACCEPTED_EXTENSIONS = ['.xlsx', '.xls', '.csv'] as const
 
-export const MAX_PREVIEW_ROWS = 15
+/** A planilha de descontos precisa ser .xlsx: é o único formato em que a exportação consegue trocar só as células ajustadas. */
+export const PLANILHA_EXTENSIONS = ['.xlsx'] as const
 
-/** Rótulos de negócio exibidos na interface para cada tipo de arquivo. */
-export const SOURCE_FILE_LABEL: Record<SourceFile, string> = {
-  fidelidade: 'Desconto Fidelidade',
-  limite: 'Desconto Limite',
-}
+export const PLANILHA_SHEET_NAME = {
+  fidelidade: 'FIDELIDADE',
+  limite: 'LIMITE',
+  lojas: 'LOJAS',
+} as const satisfies Record<SourceFile | 'lojas', string>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { selectByCity, selectByStore, selectByTabela } from '../resolveCityFilterSelection'
-import type { StoreTabela } from '../resolveStoreTabelas'
+import type { StoreTabela } from '../types'
 
 const loanda: StoreTabela = { storeCode: 55, storeName: 'LOANDA', city: 'Loanda', tabela: 'Loanda' }
 const sarandi1: StoreTabela = { storeCode: 8, storeName: 'SARANDI', city: 'Sarandi', tabela: 'Sarandi' }

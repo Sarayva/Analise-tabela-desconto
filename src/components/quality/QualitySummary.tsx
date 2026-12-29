@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DataQualityReport } from '../../validation/buildDataQualityReport'
 import { formatCount, formatPercentage } from '../dashboard/format'
 import { DetailTable } from './DetailTable'
@@ -22,7 +23,7 @@ const OUTLIER_REASON_LABEL: Record<string, string> = {
   acima_de_100: 'acima de 100%',
 }
 
-/** O que foi cruzado entre as duas planilhas e o que merece conferência: problemas à vista, o que está certo recolhido. */
+/** O que foi cruzado entre as abas da planilha e o que merece conferência: problemas à vista, o que está certo recolhido. */
 export function QualitySummary({ report }: QualitySummaryProps) {
   const checks = buildChecks(report)
   const problems = checks.filter((check) => check.count > 0)
@@ -30,12 +31,12 @@ export function QualitySummary({ report }: QualitySummaryProps) {
 
   return (
     <section className="rounded-lg border border-line bg-surface p-5">
-      <h3 className="text-lg font-semibold tracking-tight text-ink">Conferência das planilhas</h3>
+      <h3 className="text-lg font-semibold tracking-tight text-ink">Conferência da planilha</h3>
 
       <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-3">
-        <Kpi label="Cidades" value={report.totalCities} />
+        <Kpi label="Tabelas" value={report.totalCities} />
         <Kpi label="Categorias" value={report.totalCategories} />
-        <Kpi label="Combinações de cidade e categoria" value={report.totalCombinations} />
+        <Kpi label="Combinações de tabela e categoria" value={report.totalCombinations} />
         <Kpi label="Com Fidelidade e Limite" value={report.matchedCombinations.length} />
       </dl>
 
@@ -82,31 +83,120 @@ export function QualitySummary({ report }: QualitySummaryProps) {
 
 function buildChecks(report: DataQualityReport): QualityCheck[] {
   const duplicates = [...report.duplicatesInFidelity, ...report.duplicatesInLimit]
+  const { storesWithoutTabela, withoutPair, withoutStore, withDifferentNames } = report.tabelaProblems
 
   return [
     {
+      id: 'lojas-sem-tabela',
+      count: storesWithoutTabela.length,
+      okLabel: 'Todas as lojas têm uma tabela de desconto',
+      problemLabel: ['loja sem tabela de desconto', 'lojas sem tabela de desconto'],
+      description: 'Os códigos delas na aba LOJAS não batem com um par de tabelas. Corrija na planilha e envie de novo.',
+      details: (
+        <DetailTable
+          items={storesWithoutTabela}
+          columns={[
+            { header: 'Loja', render: (item) => item.storeCode },
+            { header: 'Nome', render: (item) => item.storeName },
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'lojas-repetidas',
+      count: report.repeatedStoreCodes.length,
+      okLabel: 'Nenhuma loja repetida na aba LOJAS',
+      problemLabel: ['loja repetida na aba LOJAS', 'lojas repetidas na aba LOJAS'],
+      description: 'O painel usa a primeira linha de cada uma.',
+      details: (
+        <DetailTable items={report.repeatedStoreCodes} columns={[{ header: 'Loja', render: (item) => item }]} />
+      ),
+    },
+    {
+      id: 'tabelas-sem-par',
+      count: withoutPair.length,
+      okLabel: 'Todas as tabelas estão nas abas FIDELIDADE e LIMITE',
+      problemLabel: ['tabela só em uma das abas de desconto', 'tabelas só em uma das abas de desconto'],
+      description: 'Sem os dois lados não há GAP para calcular. Confira os códigos na planilha.',
+      details: (
+        <DetailTable
+          items={withoutPair}
+          columns={[
+            { header: 'Tabela', render: (item) => tabelaDisplayLabel(item.name) },
+            { header: 'Cód. Fidelidade', render: (item) => item.fidelityCode ?? 'não encontrada' },
+            { header: 'Cód. Limite', render: (item) => item.limitCode ?? 'não encontrada' },
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'tabelas-sem-loja',
+      count: withoutStore.length,
+      okLabel: 'Todas as tabelas são usadas por alguma loja',
+      problemLabel: ['tabela que nenhuma loja usa', 'tabelas que nenhuma loja usa'],
+      details: (
+        <DetailTable
+          items={withoutStore}
+          columns={[
+            { header: 'Tabela', render: (item) => tabelaDisplayLabel(item.name) },
+            { header: 'Cód. Fidelidade', render: (item) => item.fidelityCode ?? '—' },
+            { header: 'Cód. Limite', render: (item) => item.limitCode ?? '—' },
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'maximo-menor-que-padrao',
+      count: report.maxBelowStandard.length,
+      okLabel: 'Nenhum "% Desc. máx." menor que o "% Desc. padrão"',
+      problemLabel: [
+        'linha com "% Desc. máx." menor que o "% Desc. padrão"',
+        'linhas com "% Desc. máx." menor que o "% Desc. padrão"',
+      ],
+      description: 'Não muda o GAP, que usa o padrão, mas costuma ser erro de digitação.',
+      details: (
+        <DetailTable
+          items={report.maxBelowStandard}
+          columns={[
+            { header: 'Tabela', render: (item) => tabelaDisplayLabel(item.city) },
+            { header: 'Código', render: (item) => item.categoryCode },
+            { header: 'Categoria', render: (item) => item.categoryDescription },
+            { header: 'Padrão', render: (item) => formatPercentage(item.percentage) },
+            { header: 'Máx.', render: (item) => formatPercentage(item.maxPercentage) },
+          ]}
+        />
+      ),
+    },
+    {
       id: 'linhas-ignoradas',
-      count: report.skippedRowsInFidelity + report.skippedRowsInLimit,
+      count: report.skippedRowsInDiscounts,
       okLabel: 'Nenhuma linha ignorada por falta de código, categoria ou percentual',
       problemLabel: [
         'linha ignorada por falta de código, categoria ou percentual',
         'linhas ignoradas por falta de código, categoria ou percentual',
       ],
-      description: 'Essas linhas não entram na análise. A planilha original não foi alterada.',
+      description: 'Essas linhas não entram na análise.',
+    },
+    {
+      id: 'lojas-ignoradas',
+      count: report.skippedRowsInStores,
+      okLabel: 'Nenhuma linha incompleta na aba LOJAS',
+      problemLabel: ['linha incompleta na aba LOJAS', 'linhas incompletas na aba LOJAS'],
+      description: 'Falta a loja, a tabela ou um dos códigos. Essas lojas não entram na análise.',
     },
     {
       id: 'repetidas',
       count: duplicates.length,
-      okLabel: 'Nenhuma combinação de cidade e categoria repetida na mesma planilha',
+      okLabel: 'Nenhuma categoria repetida na mesma tabela',
       problemLabel: [
-        'combinação de cidade e categoria repetida na mesma planilha',
-        'combinações de cidade e categoria repetidas na mesma planilha',
+        'categoria repetida na mesma tabela',
+        'categorias repetidas na mesma tabela',
       ],
       details: (
         <DetailTable
           items={duplicates}
           columns={[
-            { header: 'Cidade', render: (item) => item.city },
+            { header: 'Tabela', render: (item) => tabelaDisplayLabel(item.city) },
             { header: 'Categoria', render: (item) => item.categoryDescription },
             { header: 'Ocorrências', render: (item) => item.occurrences },
           ]}
@@ -116,16 +206,16 @@ function buildChecks(report: DataQualityReport): QualityCheck[] {
     {
       id: 'so-na-fidelidade',
       count: report.onlyInFidelity.length,
-      okLabel: 'Nenhuma combinação só na planilha de Fidelidade',
+      okLabel: 'Nenhuma categoria só na Fidelidade',
       problemLabel: [
-        'combinação só na planilha de Fidelidade, sem Limite',
-        'combinações só na planilha de Fidelidade, sem Limite',
+        'categoria só na Fidelidade, sem Limite',
+        'categorias só na Fidelidade, sem Limite',
       ],
       details: (
         <DetailTable
           items={report.onlyInFidelity}
           columns={[
-            { header: 'Cidade', render: (item) => item.city },
+            { header: 'Tabela', render: (item) => tabelaDisplayLabel(item.city) },
             { header: 'Categoria', render: (item) => item.categoryDescription },
             { header: 'Fidelidade', render: (item) => formatPercentage(item.fidelityPercentage) },
           ]}
@@ -135,16 +225,16 @@ function buildChecks(report: DataQualityReport): QualityCheck[] {
     {
       id: 'so-no-limite',
       count: report.onlyInLimit.length,
-      okLabel: 'Nenhuma combinação só na planilha de Limite',
+      okLabel: 'Nenhuma categoria só no Limite',
       problemLabel: [
-        'combinação só na planilha de Limite, sem Fidelidade',
-        'combinações só na planilha de Limite, sem Fidelidade',
+        'categoria só no Limite, sem Fidelidade',
+        'categorias só no Limite, sem Fidelidade',
       ],
       details: (
         <DetailTable
           items={report.onlyInLimit}
           columns={[
-            { header: 'Cidade', render: (item) => item.city },
+            { header: 'Tabela', render: (item) => tabelaDisplayLabel(item.city) },
             { header: 'Categoria', render: (item) => item.categoryDescription },
             { header: 'Limite', render: (item) => formatPercentage(item.limitPercentage) },
           ]}
@@ -160,7 +250,7 @@ function buildChecks(report: DataQualityReport): QualityCheck[] {
         <DetailTable
           items={report.percentageOutliers}
           columns={[
-            { header: 'Cidade', render: (item) => item.city },
+            { header: 'Tabela', render: (item) => tabelaDisplayLabel(item.city) },
             { header: 'Categoria', render: (item) => item.categoryDescription },
             { header: 'Percentual', render: (item) => formatPercentage(item.percentage) },
             { header: 'Motivo', render: (item) => OUTLIER_REASON_LABEL[item.reason] },
@@ -169,20 +259,18 @@ function buildChecks(report: DataQualityReport): QualityCheck[] {
       ),
     },
     {
-      id: 'grafia-das-cidades',
-      count: report.cityNameVariants.length,
-      okLabel: 'Nenhuma cidade escrita de forma diferente nas duas planilhas',
-      problemLabel: [
-        'cidade talvez escrita de forma diferente nas duas planilhas',
-        'cidades talvez escritas de forma diferente nas duas planilhas',
-      ],
-      description: 'O painel não corrige isso sozinho: confira se é a mesma cidade.',
+      id: 'nomes-diferentes',
+      count: withDifferentNames.length,
+      okLabel: 'Nenhuma tabela com nome diferente entre as abas',
+      problemLabel: ['tabela com nome diferente entre as abas', 'tabelas com nome diferente entre as abas'],
+      description: 'Não afeta a análise, que liga as tabelas pelo código.',
       details: (
         <DetailTable
-          items={report.cityNameVariants}
+          items={withDifferentNames}
           columns={[
-            { header: 'Na Fidelidade', render: (item) => item.cityA },
-            { header: 'No Limite', render: (item) => item.cityB },
+            { header: 'Na FIDELIDADE', render: (item) => item.titles.fidelity ?? '—' },
+            { header: 'Na LIMITE', render: (item) => item.titles.limit ?? '—' },
+            { header: 'Na LOJAS', render: (item) => item.titles.stores ?? '—' },
           ]}
         />
       ),

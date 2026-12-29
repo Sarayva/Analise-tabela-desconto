@@ -1,4 +1,4 @@
-import type { StoreTabela } from './resolveStoreTabelas'
+import type { StoreTabela } from './types'
 
 /**
  * Estado dos três níveis do filtro de cidade: a cidade oficial escolhida, a

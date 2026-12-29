@@ -55,7 +55,7 @@ describe('exportTabelaToExcel', () => {
 
   it('troca caracteres inválidos em nome de arquivo por "-"', async () => {
     await exportTabelaToExcel('A/B:C', buildDiscountRecords([pair({ city: 'A/B:C' })]), {})
-    expect(lastDownload().fileName).toBe('Maringá — A-B-C-2026-10-02.xlsx')
+    expect(lastDownload().fileName).toBe('A-B-C-2026-10-02.xlsx')
   })
 
   it('gera uma única aba só com a tabela pedida e os ajustes aplicados', async () => {

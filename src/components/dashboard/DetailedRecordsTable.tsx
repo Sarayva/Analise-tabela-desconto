@@ -95,8 +95,8 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
     <div className="rounded-lg border border-line bg-surface p-5">
       <h3 className="text-lg font-semibold tracking-tight text-ink">Tabela detalhada</h3>
       <p className="mt-1 text-sm text-muted">
-        Digite o novo valor ao lado do atual para corrigir. Os ajustes ficam salvos neste navegador e não alteram as
-        planilhas enviadas.
+        Digite o novo valor ao lado do atual para corrigir. Os ajustes ficam salvos neste navegador e não alteram a
+        planilha enviada.
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">

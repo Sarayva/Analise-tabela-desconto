@@ -1,57 +1,35 @@
 import type { SourceFile } from '../domain/types'
 
-export type CanonicalColumn =
-  | 'categoryCode'
-  | 'categoryDescription'
-  | 'city'
-  | 'fidelityPercentage'
-  | 'fidelityMaxPercentage'
-  | 'limitPercentage'
-
 /**
- * Nomes alternativos aceitos para cada coluna canônica, usados para mapear
- * automaticamente cabeçalhos que não batem exatamente com o esperado.
- * Comparação é feita após normalização (sem acento, minúsculo, sem pontuação).
+ * Nomes aceitos para cada coluna da planilha. A comparação ignora acento,
+ * caixa e pontuação (ver `normalizeHeader.ts`).
  */
-export const COLUMN_ALIASES: Record<CanonicalColumn, string[]> = {
-  categoryCode: ['codigo', 'cod', 'cod categoria', 'codigo categoria', 'codigo da categoria'],
-  categoryDescription: [
-    'descricao da categoria',
-    'descricao categoria',
-    'descricao',
-    'categoria',
-  ],
-  city: ['cidade', 'municipio'],
-  fidelityPercentage: [
-    'desc padrao',
-    'percentual desc padrao',
-    'desconto fidelidade',
-    'desconto padrao',
-    'fidelidade',
-    'percentual fidelidade',
-  ],
-  fidelityMaxPercentage: ['desc max', 'percentual desc max', 'desconto maximo'],
-  limitPercentage: [
-    'desc limite',
-    'percentual desc limite',
-    'desconto limite',
-    'limite',
-    'percentual limite',
-  ],
+export const CATEGORY_CODE_HEADERS = ['codigo', 'cod', 'cod categoria', 'codigo categoria', 'codigo da categoria']
+
+export const CATEGORY_DESCRIPTION_HEADERS = [
+  'descricao da categoria',
+  'descricao categoria',
+  'descricao',
+  'categoria',
+]
+
+/** Coluna do percentual que entra na análise, em cada aba de desconto. */
+export const PERCENTAGE_HEADERS: Record<SourceFile, string[]> = {
+  fidelidade: ['desc padrao', 'percentual desc padrao', 'desconto fidelidade', 'desconto padrao', 'fidelidade'],
+  limite: ['desc limite', 'percentual desc limite', 'desconto limite', 'limite'],
 }
 
-/** Colunas obrigatórias para cada tipo de arquivo (além de `categoryCode`/`categoryDescription`, sempre obrigatórias). */
-export const REQUIRED_PERCENTAGE_COLUMN: Record<SourceFile, CanonicalColumn> = {
-  fidelidade: 'fidelityPercentage',
-  limite: 'limitPercentage',
+/** Nome da coluna de percentual como está na planilha, para as mensagens de erro. */
+export const PERCENTAGE_LABEL: Record<SourceFile, string> = {
+  fidelidade: '% Desc. padrão',
+  limite: '% Desc. Limite',
 }
 
-/** Nome de negócio de cada coluna canônica, usado nas mensagens de erro exibidas ao usuário. */
-export const COLUMN_LABEL: Record<CanonicalColumn, string> = {
-  categoryCode: 'Código da categoria',
-  categoryDescription: 'Descrição da categoria',
-  city: 'Cidade',
-  fidelityPercentage: 'percentual de Desconto Fidelidade',
-  fidelityMaxPercentage: 'percentual máximo de referência',
-  limitPercentage: 'percentual de Desconto Limite',
-}
+/** Só existe na aba FIDELIDADE. Não entra no cálculo do GAP, só na conferência. */
+export const MAX_PERCENTAGE_HEADERS = ['desc max', 'percentual desc max', 'desconto maximo']
+
+export const STORE_CODE_HEADERS = ['loja', 'cod loja', 'codigo loja', 'codigo da loja']
+export const STORE_TABELA_HEADERS = ['tabela']
+export const STORE_FIDELITY_CODE_HEADERS = ['cod fidelidade', 'codigo fidelidade']
+export const STORE_LIMIT_CODE_HEADERS = ['cod limite', 'codigo limite']
+export const STORE_NAME_HEADERS = ['nome', 'nome da loja', 'nome loja', 'nome da filial']

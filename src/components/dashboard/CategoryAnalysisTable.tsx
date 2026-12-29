@@ -22,7 +22,7 @@ export function CategoryAnalysisTable({ categories }: CategoryAnalysisTableProps
     <div className="rounded-lg border border-line bg-surface p-5">
       <h3 className="text-lg font-semibold tracking-tight text-ink">Análise por categoria</h3>
       <p className="mt-1 text-sm text-muted">
-        {formatCount(categories.length)} categorias com dados nos dois arquivos. Clique numa categoria para ver em quais
+        {formatCount(categories.length)} categorias com Fidelidade e Limite. Clique numa categoria para ver em quais
         cidades ela tem o maior e o menor desconto.
       </p>
 

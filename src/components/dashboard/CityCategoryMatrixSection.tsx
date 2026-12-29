@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { CityCategoryMatrix } from '../../domain/buildCityCategoryMatrix'
 import { matrixKey } from '../../domain/buildCityCategoryMatrix'
-import type { StoreTabela } from '../../domain/resolveStoreTabelas'
+import type { StoreTabela } from '../../domain/types'
 import { percentile } from '../../domain/statistics'
 import { isOutOfTownTabela, tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord, GapSituation } from '../../domain/types'
@@ -50,7 +50,7 @@ interface CellSelection {
 
 interface CityCategoryMatrixSectionProps {
   matrix: CityCategoryMatrix
-  /** Cada loja da base oficial com a tabela resolvida — dirige o comparativo por loja específica. Vazio se a base de lojas (enviada em Dados) ainda não foi carregada. */
+  /** Cada loja da aba LOJAS com a tabela dela — dirige o comparativo por loja específica. */
   storeTabelas: StoreTabela[]
 }
 
@@ -274,7 +274,7 @@ function buildCellView(
   bounds: MatrixBounds,
   palette: HeatmapPalette,
 ): MatrixCellView {
-  if (!cell) return noDataView(`${prefix}: categoria ausente nos dois arquivos`)
+  if (!cell) return noDataView(`${prefix}: sem Fidelidade e sem Limite`)
 
   if (mode === 'presenca') {
     return {
@@ -286,7 +286,7 @@ function buildCellView(
   }
 
   const value = cellValue(cell, mode)
-  if (value === null) return noDataView(`${prefix}: presente em só um dos arquivos`)
+  if (value === null) return noDataView(`${prefix}: só Fidelidade ou só Limite`)
 
   const background =
     mode === 'gap'
@@ -324,7 +324,7 @@ function MatrixLegend({
   palette: HeatmapPalette
 }) {
   if (mode === 'presenca') {
-    return <p className="text-xs text-muted">✓ presente · — ausente nos dois arquivos</p>
+    return <p className="text-xs text-muted">✓ presente · — sem Fidelidade e sem Limite</p>
   }
 
   if (mode === 'gap') {
@@ -369,7 +369,7 @@ function GradientBar({ stops }: { stops: string[] }) {
 interface CellDetailProps {
   city: string
   category: string
-  /** Null quando a categoria não existe para a cidade em nenhum dos arquivos. */
+  /** Null quando a categoria não existe para a cidade em nenhuma das duas abas. */
   record: DiscountRecord | null
   onClose: () => void
 }
@@ -393,11 +393,11 @@ function CellDetail({ city, category, record, onClose }: CellDetailProps) {
           <DetailItem label="GAP" value={formatPoints(record.gap)} />
           <DetailItem
             label="Situação"
-            value={record.situation === 'sem_par' ? 'Só em um dos arquivos' : SITUATION_LABEL[record.situation]}
+            value={record.situation === 'sem_par' ? 'Só Fidelidade ou só Limite' : SITUATION_LABEL[record.situation]}
           />
         </dl>
       ) : (
-        <p className="text-ink-2">Esta categoria não aparece para esta cidade em nenhum dos dois arquivos.</p>
+        <p className="text-ink-2">Esta categoria não aparece para esta cidade na Fidelidade nem no Limite.</p>
       )}
 
       <button type="button" onClick={onClose} className="text-sm link">

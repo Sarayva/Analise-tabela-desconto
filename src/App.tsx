@@ -7,12 +7,12 @@ import { UploadScreen } from './components/upload/UploadScreen'
 import { useAnalysisData } from './state/useAnalysisData'
 import { useNavigationStore } from './state/useNavigationStore'
 import { useThemeStore } from './state/useThemeStore'
-import { useUploadStore } from './state/useUploadStore'
+import { usePlanilhaStore } from './state/usePlanilhaStore'
 
 function App() {
   const activeSection = useNavigationStore((state) => state.activeSection)
   const theme = useThemeStore((state) => state.theme)
-  const isRestoring = useUploadStore((state) => state.isRestoring)
+  const isRestoring = usePlanilhaStore((state) => state.isRestoring)
   const { records } = useAnalysisData()
 
   useLayoutEffect(() => {
@@ -27,7 +27,7 @@ function App() {
         <div className="mx-auto max-w-6xl px-6 py-6 xl:max-w-[1440px] 2xl:max-w-[1800px]">
           {isRestoring ? (
             <p className="text-sm text-muted" role="status">
-              Abrindo as últimas planilhas...
+              Abrindo a última planilha...
             </p>
           ) : records && activeSection !== 'upload' ? (
             <Dashboard records={records} activeSection={activeSection} />

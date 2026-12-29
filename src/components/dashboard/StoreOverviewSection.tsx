@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { StoreTabela } from '../../domain/resolveStoreTabelas'
+import type { StoreTabela } from '../../domain/types'
 import type { CitySummary } from '../../domain/summarizeByCity'
 import { formatPercentage, formatPoints } from './format'
 
@@ -12,7 +12,7 @@ interface StoreOverviewSectionProps {
 }
 
 /**
- * GAP por loja, não por cidade: cada loja da base oficial aparece com a
+ * GAP por loja, não por cidade: cada loja da aba LOJAS aparece com a
  * tabela de desconto que se aplica a ela e o GAP dessa tabela (o desconto em
  * si é o mesmo pra todas as lojas de uma tabela — não existe desconto por
  * loja individual, só por tabela).
@@ -23,7 +23,7 @@ export function StoreOverviewSection({ stores, citySummaries, realCity, storeCod
   if (stores.length === 0) {
     return (
       <section className="rounded-lg border border-line bg-surface p-5 text-sm text-ink-2">
-        O GAP por loja aparece quando a lista de lojas estiver na tela Dados.
+        A aba LOJAS da planilha não tem nenhuma loja.
       </section>
     )
   }

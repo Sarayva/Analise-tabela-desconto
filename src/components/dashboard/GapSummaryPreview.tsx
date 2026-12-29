@@ -39,7 +39,7 @@ export function GapSummaryPreview({ summary }: GapSummaryPreviewProps) {
     <section className="rounded-lg border border-line bg-surface p-5">
       <h3 className="text-lg font-semibold tracking-tight text-ink">Situação dos descontos</h3>
       <p className="mt-1 text-sm text-muted">
-        {formatCount(summary.totalWithGap)} combinações presentes nos dois arquivos
+        {formatCount(summary.totalWithGap)} combinações com Fidelidade e Limite
       </p>
 
       <div className="mt-4 flex h-7 gap-0.5" aria-hidden="true">

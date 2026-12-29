@@ -12,3 +12,9 @@ describe('tabelaDisplayLabel', () => {
     expect(tabelaDisplayLabel('Popular Plus')).toBe('Maringá — Popular Plus')
   })
 })
+
+describe('tabela que o painel ainda não conhece', () => {
+  it('aparece como cidade, sem ser atribuída a Maringá', () => {
+    expect(tabelaDisplayLabel('Campo Mourão')).toBe('Campo Mourão')
+  })
+})

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { CityCategoryMatrix } from '../../domain/buildCityCategoryMatrix'
 import type { SituationFilterValue } from '../../domain/filterRecords'
 import { NO_CITY_SELECTION, selectByCity, selectByStore } from '../../domain/resolveCityFilterSelection'
-import type { StoreTabela } from '../../domain/resolveStoreTabelas'
+import type { StoreTabela } from '../../domain/types'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord } from '../../domain/types'
 import { useFilterStore } from '../../state/useFilterStore'
@@ -12,13 +12,13 @@ const SITUATION_OPTIONS: { value: SituationFilterValue; label: string }[] = [
   { value: 'inconsistencia', label: 'Inconsistência' },
   { value: 'sem_espaco_adicional', label: 'Sem espaço adicional' },
   { value: 'regular', label: 'Regular' },
-  { value: 'sem_par', label: 'Sem par (só em um arquivo)' },
+  { value: 'sem_par', label: 'Sem par (só em um dos lados)' },
 ]
 
 interface FilterBarProps {
   /** Cidades e categorias disponíveis — sempre a partir dos dados completos, para as opções não encolherem ao filtrar. */
   fullMatrix: CityCategoryMatrix
-  /** Cada loja da base oficial com a tabela resolvida — dirige o filtro em cascata Cidade → Loja. Vazio se a base de lojas (enviada em Dados) ainda não foi carregada. */
+  /** Cada loja da aba LOJAS com a tabela dela — dirige o filtro em cascata Cidade → Loja. */
   storeTabelas: StoreTabela[]
   /** Registros que passaram pelos filtros atuais. */
   visibleRecords: DiscountRecord[]
@@ -65,7 +65,7 @@ export function FilterBar({ fullMatrix, storeTabelas, visibleRecords, totalCount
     [storeTabelas, realCity],
   )
 
-  // Sem a base de lojas carregada (enviada em Dados), cai de volta pro filtro
+  // Com a aba LOJAS sem nenhuma loja, cai de volta pro filtro
   // direto por tabela — ordenado pelo nome de exibição (não pelo nome bruto),
   // pra Maringá ficar agrupado sob "Maringá — ..." em vez de espalhado.
   const tabelaFallbackOptions = useMemo(
@@ -224,7 +224,7 @@ function Breadcrumb({
   onGoToStore: () => void
 }) {
   // Cidade oficial, quando resolvida; senão cai pro nome da tabela direto
-  // (atalho por tabela sem base de lojas carregada, ou tabela sem loja associada).
+  // (tabela sem loja associada).
   const cityLabel = realCity ?? (city !== null ? tabelaDisplayLabel(city) : null)
 
   return (

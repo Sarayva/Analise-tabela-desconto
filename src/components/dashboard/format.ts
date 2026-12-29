@@ -43,12 +43,3 @@ export function formatDateTime(isoDate: string): string {
 export function formatDate(isoDate: string): string {
   return new Date(isoDate).toLocaleDateString('pt-BR')
 }
-
-/** De quando são as planilhas em análise. Separa as duas datas quando foram enviadas em dias diferentes. */
-export function describeUploadDates(fidelityUploadedAt: string, limitUploadedAt: string): string {
-  const fidelityDate = formatDate(fidelityUploadedAt)
-  const limitDate = formatDate(limitUploadedAt)
-  return fidelityDate === limitDate
-    ? `Planilhas enviadas em ${fidelityDate}`
-    : `Fidelidade enviada em ${fidelityDate}, Limite em ${limitDate}`
-}

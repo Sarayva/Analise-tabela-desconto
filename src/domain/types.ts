@@ -5,20 +5,22 @@
 
 export type SourceFile = 'fidelidade' | 'limite'
 
-/** Uma linha normalizada, já ligada a uma cidade, vinda de um dos dois arquivos. */
+/** Uma linha normalizada, já ligada a uma cidade, vinda de uma das duas abas de desconto. */
 export interface DiscountEntry {
   city: string
   categoryCode: number
   categoryDescription: string
   percentage: number
+  /** "% Desc. máx." da aba FIDELIDADE. Não entra no cálculo do GAP, só na conferência. */
+  maxPercentage?: number | null
   source: SourceFile
 }
 
 /**
- * Uma combinação Cidade + Categoria já cruzada entre os dois arquivos, antes
+ * Uma combinação Cidade + Categoria já cruzada entre as duas abas, antes
  * do cálculo de GAP (etapa de validação/junção). `fidelityPercentage` ou
- * `limitPercentage` são `null` quando a combinação existe em apenas um dos
- * dois arquivos.
+ * `limitPercentage` são `null` quando a combinação existe em apenas uma das
+ * duas abas.
  */
 export interface EntryPair {
   city: string
@@ -33,7 +35,7 @@ export type GapSituation = 'inconsistencia' | 'sem_espaco_adicional' | 'regular'
 /**
  * Registro cruzado Fidelidade x Limite para uma cidade + categoria.
  * `fidelityPercentage` ou `limitPercentage` podem ser `null` quando o registro
- * existe em apenas um dos dois arquivos — isso nunca deve ser tratado como zero.
+ * existe em apenas uma das duas abas — isso nunca deve ser tratado como zero.
  */
 export interface DiscountRecord {
   city: string
@@ -45,7 +47,7 @@ export interface DiscountRecord {
   situation: GapSituation | 'sem_par'
 }
 
-/** Um `DiscountRecord` que existe nos dois arquivos — os três campos numéricos deixam de ser opcionais. */
+/** Um `DiscountRecord` que existe nas duas abas — os três campos numéricos deixam de ser opcionais. */
 export interface MatchedDiscountRecord extends DiscountRecord {
   fidelityPercentage: number
   limitPercentage: number
@@ -57,18 +59,25 @@ export function isMatchedRecord(record: DiscountRecord): record is MatchedDiscou
   return record.gap !== null
 }
 
-/** Uma loja atribuída a uma cidade/tabela de desconto, extraída da tabela auxiliar dentro da mesma aba do arquivo de desconto. */
-export interface StoreAssignment {
+/** Uma linha da aba LOJAS: a loja e os códigos das tabelas de Fidelidade e Limite que ela usa. */
+export interface StoreRow {
   storeCode: number
-  storeName: string
-  tabela: string
+  /** Só existe se a aba tiver a coluna "Nome". */
+  storeName: string | null
+  tabelaName: string
+  fidelityCode: number
+  limitCode: number
 }
 
-/** Uma loja da lista oficial (código, nome, cidade de origem) — fonte de verdade independente dos arquivos de desconto. */
-export interface StoreDirectoryEntry {
-  code: number
-  label: string
+export interface StoreTabela {
+  storeCode: number
+  storeName: string
   city: string
+  /**
+   * Tabela de desconto da loja (mesmo valor de `DiscountRecord.city`). `null`
+   * quando os códigos da aba LOJAS não levam a uma tabela.
+   */
+  tabela: string | null
 }
 
 /** Ajuste manual de Fidelidade/Limite para uma Cidade + Categoria, feito na Tabela detalhada. `null` num campo = sem ajuste, usa o valor original. */

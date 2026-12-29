@@ -24,7 +24,7 @@ function otherBase(base: AdjustmentBase): AdjustmentBase {
  * Define um GAP e aplica de uma vez pra todas as categorias de uma tabela,
  * em vez de ajustar categoria por categoria na Tabela detalhada. A base
  * escolhida (Fidelidade ou Limite) é editável aqui mesmo — categorias sem
- * valor original (só existem num dos dois arquivos) aparecem no topo da
+ * valor original (só existem de um lado) aparecem no topo da
  * lista pra você preencher; qualquer valor que você editar nesta tela vira
  * a base usada no cálculo do GAP (no lugar do original), e é isso que fica
  * salvo ao aplicar — sem reaproveitar ajustes antigos feitos em outra hora.

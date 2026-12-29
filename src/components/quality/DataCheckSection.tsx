@@ -1,44 +1,18 @@
-import { useMemo } from 'react'
 import { useAnalysisData } from '../../state/useAnalysisData'
-import { useStoreAssignmentProblems } from '../../state/useStoreAssignmentProblems'
-import { useStoreDirectoryStore } from '../../state/useStoreDirectoryStore'
-import { useUploadStore } from '../../state/useUploadStore'
+import { usePlanilhaStore } from '../../state/usePlanilhaStore'
 import { QualitySummary } from './QualitySummary'
-import { SpreadsheetReading } from './SpreadsheetReading'
-import { StoreAssignmentAlert } from './StoreAssignmentAlert'
+import { TabelasReading } from './TabelasReading'
 
-/** Conferência das planilhas enviadas: lojas em tabela errada, qualidade dos dados e como cada arquivo foi lido. */
+/** Conferência da planilha enviada: qualidade dos dados e como as três abas foram ligadas. */
 export function DataCheckSection() {
-  const fidelity = useUploadStore((state) => state.fidelidade.result)
-  const limit = useUploadStore((state) => state.limite.result)
-  const hasStoreDirectory = useStoreDirectoryStore((state) => state.entries.length > 0)
+  const data = usePlanilhaStore((state) => state.planilha?.data)
   const { qualityReport } = useAnalysisData()
-  const storeProblems = useStoreAssignmentProblems()
-
-  const availableTabelas = useMemo(
-    () =>
-      Array.from(new Set([...(fidelity?.citiesDetected ?? []), ...(limit?.citiesDetected ?? [])])).sort((a, b) =>
-        a.localeCompare(b, 'pt-BR'),
-      ),
-    [fidelity, limit],
-  )
+  if (!data || !qualityReport) return null
 
   return (
     <div className="flex flex-col gap-6">
-      {hasStoreDirectory ? (
-        <StoreAssignmentAlert problems={storeProblems} availableTabelas={availableTabelas} />
-      ) : (
-        <p className="text-sm text-ink-2">
-          Sem a lista de lojas, o painel não confere se alguma loja está na tabela de desconto errada.
-        </p>
-      )}
-
-      {qualityReport && <QualitySummary report={qualityReport} />}
-
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        {fidelity && <SpreadsheetReading source="fidelidade" result={fidelity} />}
-        {limit && <SpreadsheetReading source="limite" result={limit} />}
-      </div>
+      <QualitySummary report={qualityReport} />
+      <TabelasReading data={data} />
     </div>
   )
 }

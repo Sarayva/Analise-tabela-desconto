@@ -14,7 +14,7 @@ export function KpiList({ averageFidelity, averageLimit, averageGap, unmatchedCo
       <Kpi label="Fidelidade média" value={formatPercentage(averageFidelity)} description="Desconto praticado" />
       <Kpi label="Limite médio" value={formatPercentage(averageLimit)} description="Desconto máximo permitido" />
       <Kpi label="GAP médio" value={formatPoints(averageGap)} description="Limite menos Fidelidade" />
-      <Kpi label="Sem correspondência" value={formatCount(unmatchedCount)} description="Só em um dos arquivos" />
+      <Kpi label="Sem correspondência" value={formatCount(unmatchedCount)} description="Só Fidelidade ou só Limite" />
     </dl>
   )
 }
