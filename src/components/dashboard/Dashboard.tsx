@@ -7,6 +7,7 @@ import { summarizeGapDistribution } from '../../domain/summarizeGapDistribution'
 import { summarizeOverall } from '../../domain/summarizeOverall'
 import type { DiscountRecord } from '../../domain/types'
 import { useAnalysisData } from '../../state/useAnalysisData'
+import { useCorrectionRecords } from '../../state/useCorrectionRecords'
 import { useFilterStore } from '../../state/useFilterStore'
 import { usePlanilhaStore } from '../../state/usePlanilhaStore'
 import type { AppSection } from '../../state/useNavigationStore'
@@ -58,6 +59,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   const situation = useFilterStore((state) => state.situation)
 
   const { storeTabelas } = useAnalysisData()
+  const correctionRecords = useCorrectionRecords(records)
   const uploadedAt = usePlanilhaStore((state) => state.planilha?.uploadedAt)
 
   // Uma cidade com lojas em mais de uma tabela (hoje, só Maringá) fica sem
@@ -68,6 +70,9 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   const awaitingStoreSelection = awaitingStoreCity !== null
   const isCityComparison = CITY_COMPARISON_SECTIONS.includes(activeSection)
   const usesAllRecords = UNFILTERED_SECTIONS.includes(activeSection)
+  // Só a Tabela detalhada mostra as categorias criadas por ajuste: Resumo e
+  // Comparar analisam a planilha como foi enviada.
+  const sourceRecords = activeSection === 'tabela-detalhada' ? correctionRecords : records
 
   const fullMatrix = useMemo(() => buildCityCategoryMatrix(records), [records])
 
@@ -87,8 +92,8 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   // a comparação entre cidades não pode herdar um filtro de cidade escondido.
   const recordsForAnalysis = useMemo(() => {
     if (isCityComparison) return recordsForMatrix
-    return awaitingStoreSelection ? [] : filterRecords(records, { city, categoryCode, situation })
-  }, [records, recordsForMatrix, isCityComparison, city, categoryCode, situation, awaitingStoreSelection])
+    return awaitingStoreSelection ? [] : filterRecords(sourceRecords, { city, categoryCode, situation })
+  }, [sourceRecords, recordsForMatrix, isCityComparison, city, categoryCode, situation, awaitingStoreSelection])
 
   const gapSummary = useMemo(() => summarizeGapDistribution(recordsForAnalysis), [recordsForAnalysis])
   const overall = useMemo(() => summarizeOverall(recordsForAnalysis), [recordsForAnalysis])
@@ -105,8 +110,8 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   // O progresso da correção olha a cidade e a categoria filtradas, mas não a
   // situação: senão, filtrar por "Regular" mostraria que não há nada a corrigir.
   const recordsForCorrection = useMemo(
-    () => (awaitingStoreSelection ? [] : filterRecords(records, { city, categoryCode, situation: null })),
-    [records, city, categoryCode, awaitingStoreSelection],
+    () => (awaitingStoreSelection ? [] : filterRecords(correctionRecords, { city, categoryCode, situation: null })),
+    [correctionRecords, city, categoryCode, awaitingStoreSelection],
   )
 
   const unmatchedCount = recordsForAnalysis.filter((record) => record.situation === 'sem_par').length
@@ -135,17 +140,17 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
           fullMatrix={fullMatrix}
           storeTabelas={storeTabelas}
           visibleRecords={recordsForAnalysis}
-          totalCount={records.length}
+          totalCount={sourceRecords.length}
           onlyCategory={isCityComparison}
         />
       )}
 
       {activeSection === 'conferencia' && <DataCheckSection />}
 
-      {activeSection === 'ajuste-em-massa' && <BulkAdjustmentScreen allRecords={records} fullMatrix={fullMatrix} />}
+      {activeSection === 'ajuste-em-massa' && <BulkAdjustmentScreen allRecords={correctionRecords} fullMatrix={fullMatrix} />}
 
       {activeSection === 'tabela-detalhada' && !awaitingStoreSelection && (
-        <CorrectionOverview allRecords={records} recordsInScope={recordsForCorrection} filteredTabela={city} />
+        <CorrectionOverview allRecords={correctionRecords} recordsInScope={recordsForCorrection} filteredTabela={city} />
       )}
 
       {isRecordBasedSection &&
@@ -188,7 +193,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
 
       {activeSection === 'matriz' && <CityCategoryMatrixSection matrix={matrix} storeTabelas={storeTabelas} />}
 
-      {activeSection === 'categorias-ausentes' && <MissingCategoriesSummary allRecords={records} />}
+      {activeSection === 'categorias-ausentes' && <MissingCategoriesSummary allRecords={correctionRecords} />}
     </div>
   )
 }

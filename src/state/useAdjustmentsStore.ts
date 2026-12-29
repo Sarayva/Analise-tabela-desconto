@@ -10,6 +10,8 @@ interface AdjustmentsState {
   setFidelityAdjustment: (city: string, categoryCode: number, value: number | null) => void
   setLimitAdjustment: (city: string, categoryCode: number, value: number | null) => void
   clearAdjustment: (city: string, categoryCode: number) => void
+  /** Grava vários ajustes de uma vez, chaveados por `adjustmentKey`; `null` remove o ajuste. */
+  saveAdjustments: (changes: Record<string, Adjustment | null>) => void
   /** Descarta os ajustes que a planilha recém-enviada já traz. */
   discardApplied: (records: DiscountRecord[]) => void
 }
@@ -41,6 +43,15 @@ export const useAdjustmentsStore = create<AdjustmentsState>()(
           const key = adjustmentKey(city, categoryCode)
           const next = { ...state.adjustments }
           delete next[key]
+          return { adjustments: next }
+        }),
+      saveAdjustments: (changes) =>
+        set((state) => {
+          const next = { ...state.adjustments }
+          for (const [key, adjustment] of Object.entries(changes)) {
+            if (adjustment === null) delete next[key]
+            else next[key] = adjustment
+          }
           return { adjustments: next }
         }),
       discardApplied: (records) =>
