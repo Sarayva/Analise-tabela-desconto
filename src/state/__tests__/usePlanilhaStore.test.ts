@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { planilhaFile, samplePlanilha } from '../../data/__tests__/planilhaFixture'
+import { fidelitySheet, planilhaFile, samplePlanilha } from '../../data/__tests__/planilhaFixture'
 import type { SavedPlanilha } from '../../data/savedPlanilha'
 import { restoreSession } from '../restoreSession'
+import { useAdjustmentsStore } from '../useAdjustmentsStore'
 import { useNavigationStore } from '../useNavigationStore'
 import { usePlanilhaStore } from '../usePlanilhaStore'
 
@@ -33,6 +34,7 @@ function reopenPage() {
 describe('usePlanilhaStore', () => {
   beforeEach(() => {
     Object.assign(browser, { saved: null, failOnSave: false, failOnLoad: false })
+    useAdjustmentsStore.setState({ adjustments: {} })
     reopenPage()
   })
 
@@ -90,5 +92,19 @@ describe('usePlanilhaStore', () => {
     await store().clearFile()
     expect(store().planilha).toBeNull()
     expect(browser.saved).toBeNull()
+  })
+
+  it('esquece os ajustes que a planilha nova já traz', async () => {
+    useAdjustmentsStore.setState({
+      adjustments: { 'Loanda::418': { fidelity: 12, limit: null }, 'Flex::418': { fidelity: 10, limit: null } },
+    })
+    const [, limit, stores] = samplePlanilha()
+    const corrected = fidelitySheet([
+      { title: '2225 - LOANDA', rows: [[418, 'ANALGESICO', 12, 12]] },
+      { title: '2446 - FLEX MARINGA', rows: [[418, 'ANALGESICO', 15, 15]] },
+    ])
+    await store().loadFile(planilhaFile([corrected, limit, stores]))
+
+    expect(useAdjustmentsStore.getState().adjustments).toEqual({ 'Flex::418': { fidelity: 10, limit: null } })
   })
 })

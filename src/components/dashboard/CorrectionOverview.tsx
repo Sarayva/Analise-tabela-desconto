@@ -6,8 +6,10 @@ import {
 } from '../../domain/correctionProgress'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord } from '../../domain/types'
+import { exportPlanilhaToExcel } from '../../export/exportPlanilhaToExcel'
 import { exportTabelaToExcel } from '../../export/exportTabelaToExcel'
 import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
+import { usePlanilhaStore } from '../../state/usePlanilhaStore'
 import { formatCount } from './format'
 
 interface CorrectionOverviewProps {
@@ -19,7 +21,7 @@ interface CorrectionOverviewProps {
   filteredTabela: string | null
 }
 
-/** Quanto das inconsistências já foi corrigido e o botão para levar os ajustes de uma cidade para o Excel. */
+/** Quanto das inconsistências já foi corrigido e os botões para levar os ajustes para o Excel. */
 export function CorrectionOverview({ allRecords, recordsInScope, filteredTabela }: CorrectionOverviewProps) {
   const adjustments = useAdjustmentsStore((state) => state.adjustments)
   const progress = useMemo(
@@ -31,7 +33,7 @@ export function CorrectionOverview({ allRecords, recordsInScope, filteredTabela 
     <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-5 rounded-lg border border-line bg-surface p-5">
       <ProgressSummary progress={progress} />
       {/* A key faz a escolha acompanhar o filtro de cidade quando ele muda. */}
-      <TabelaExport key={filteredTabela ?? ''} allRecords={allRecords} initialTabela={filteredTabela ?? ''} />
+      <AdjustedExport key={filteredTabela ?? ''} allRecords={allRecords} initialTabela={filteredTabela ?? ''} />
     </div>
   )
 }
@@ -78,9 +80,10 @@ function describeTabela(tabela: string, { total, remaining }: CorrectionProgress
   return total > 0 ? `${label} (✓ corrigida)` : label
 }
 
-/** Exporta a tabela completa de uma cidade (todas as categorias) já com os ajustes, pronta para virar a nova planilha de referência. */
-function TabelaExport({ allRecords, initialTabela }: { allRecords: DiscountRecord[]; initialTabela: string }) {
+/** Leva os ajustes para o Excel: a planilha inteira, no formato em que foi enviada, ou só a tabela de uma cidade. */
+function AdjustedExport({ allRecords, initialTabela }: { allRecords: DiscountRecord[]; initialTabela: string }) {
   const adjustments = useAdjustmentsStore((state) => state.adjustments)
+  const planilha = usePlanilhaStore((state) => state.planilha)
   const [tabela, setTabela] = useState(initialTabela)
   const [status, setStatus] = useState<'ocioso' | 'exportando' | 'erro'>('ocioso')
 
@@ -92,10 +95,10 @@ function TabelaExport({ allRecords, initialTabela }: { allRecords: DiscountRecor
     [allRecords, adjustments],
   )
 
-  async function handleExport() {
+  async function runExport(exportFile: () => Promise<void>) {
     setStatus('exportando')
     try {
-      await exportTabelaToExcel(tabela, allRecords, adjustments)
+      await exportFile()
       setStatus('ocioso')
     } catch {
       setStatus('erro')
@@ -104,9 +107,20 @@ function TabelaExport({ allRecords, initialTabela }: { allRecords: DiscountRecor
 
   return (
     <div className="max-w-md">
-      <div className="flex flex-wrap items-end gap-2">
+      <button
+        type="button"
+        onClick={() => planilha && runExport(() => exportPlanilhaToExcel(planilha.file, planilha.data, adjustments))}
+        disabled={!planilha || status === 'exportando'}
+        className="rounded-md bg-accent-solid px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-solid-hover disabled:opacity-40"
+      >
+        {status === 'exportando' ? 'Gerando...' : 'Exportar planilha corrigida'}
+      </button>
+      <p className="mt-2 text-xs text-muted">
+        A planilha que você enviou, com todas as cidades e abas, já com os seus ajustes.
+      </p>
+      <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
         <label className="flex flex-col gap-1 text-xs text-muted">
-          Tabela para exportar
+          Ou só uma cidade
           <select
             value={tabela}
             onChange={(event) => {
@@ -127,16 +141,13 @@ function TabelaExport({ allRecords, initialTabela }: { allRecords: DiscountRecor
         </label>
         <button
           type="button"
-          onClick={handleExport}
+          onClick={() => runExport(() => exportTabelaToExcel(tabela, allRecords, adjustments))}
           disabled={tabela === '' || status === 'exportando'}
-          className="rounded-md bg-accent-solid px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-solid-hover disabled:opacity-40"
+          className="rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-subtle disabled:opacity-40"
         >
-          {status === 'exportando' ? 'Gerando...' : 'Exportar tabela da cidade'}
+          Exportar cidade
         </button>
       </div>
-      <p className="mt-2 text-xs text-muted">
-        Leva todas as categorias da cidade, já com os seus ajustes, para substituir a planilha de referência.
-      </p>
       {status === 'erro' && (
         <p role="alert" className="mt-1 text-xs text-danger">
           Não foi possível gerar o arquivo. Tente de novo.

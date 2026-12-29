@@ -112,7 +112,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   const unmatchedCount = recordsForAnalysis.filter((record) => record.situation === 'sem_par').length
 
   // Este Excel leva os valores originais da planilha; em Corrigir ele se
-  // confundiria com o "Exportar tabela da cidade", que leva os ajustes.
+  // confundiria com o "Exportar planilha corrigida", que leva os ajustes.
   const isCorrectionSection = activeSection === 'tabela-detalhada' || usesAllRecords
   const isRecordBasedSection = RECORD_BASED_SECTIONS.includes(activeSection)
 

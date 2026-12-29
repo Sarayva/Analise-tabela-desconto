@@ -2,6 +2,9 @@ import { create } from 'zustand'
 import { loadPlanilha, type PlanilhaLoadError } from '../data/loadPlanilha'
 import type { ParsedPlanilha } from '../data/parsePlanilha'
 import { deleteSavedPlanilha, loadSavedPlanilha, savePlanilha } from '../data/savedPlanilha'
+import { buildDiscountRecords } from '../domain/buildDiscountRecords'
+import { joinDiscountEntries } from '../domain/joinDiscountEntries'
+import { useAdjustmentsStore } from './useAdjustmentsStore'
 
 /** A planilha em análise. */
 export interface LoadedPlanilha {
@@ -44,6 +47,11 @@ export const usePlanilhaStore = create<PlanilhaStoreState>((set) => ({
       set({ isReading: false, error: result.error })
       return
     }
+
+    const { entries } = result.value
+    useAdjustmentsStore
+      .getState()
+      .discardApplied(buildDiscountRecords(joinDiscountEntries(entries.fidelidade, entries.limite)))
 
     const uploadedAt = new Date().toISOString()
     const isSaved = await trySavePlanilha(file, uploadedAt)
