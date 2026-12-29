@@ -11,7 +11,7 @@ export function TrendIndicator({ before, after }: TrendIndicatorProps) {
 
   return (
     <span
-      className={`text-xs font-bold ${increased ? 'text-emerald-600' : 'text-red-600'}`}
+      className={`text-xs font-bold ${increased ? 'text-ok' : 'text-danger'}`}
       title={`${increased ? 'Subiu' : 'Caiu'} de ${before} para ${after}`}
       aria-label={increased ? 'Subiu' : 'Caiu'}
     >

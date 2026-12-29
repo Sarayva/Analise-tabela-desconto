@@ -1,22 +1,31 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { CityCategoryMatrix } from '../../domain/buildCityCategoryMatrix'
 import { matrixKey } from '../../domain/buildCityCategoryMatrix'
 import type { StoreTabela } from '../../domain/resolveStoreTabelas'
 import { percentile } from '../../domain/statistics'
-import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
+import { isOutOfTownTabela, tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord, GapSituation } from '../../domain/types'
-import { ABSENT_CELL_COLOR, PRESENT_CELL_COLOR, divergingColor, sequentialColor } from './colorScale'
-import { formatPercentage, formatPoints } from './format'
-import { Matrix, type MatrixAxisItem } from './Matrix'
+import { useThemeStore } from '../../state/useThemeStore'
+import {
+  ABSENT_CELL_COLOR,
+  DARK_PALETTE,
+  LIGHT_PALETTE,
+  divergingColor,
+  readableTextColor,
+  sequentialColor,
+  type HeatmapPalette,
+} from './colorScale'
+import { formatCompactDecimal, formatDecimal, formatPercentage, formatPoints } from './format'
+import { Matrix, type MatrixAxisItem, type MatrixCellView, type MatrixColumnGroup } from './Matrix'
 import { StoreComparisonTable } from './StoreComparisonTable'
 
 type MatrixMode = 'fidelidade' | 'limite' | 'gap' | 'presenca'
 
 const MODE_LABEL: Record<MatrixMode, string> = {
-  fidelidade: 'Desconto Fidelidade',
-  limite: 'Desconto Limite',
-  gap: 'GAP de desconto',
-  presenca: 'Presença da categoria',
+  gap: 'GAP',
+  fidelidade: 'Fidelidade',
+  limite: 'Limite',
+  presenca: 'Presença',
 }
 
 const SITUATION_LABEL: Record<GapSituation, string> = {
@@ -25,19 +34,28 @@ const SITUATION_LABEL: Record<GapSituation, string> = {
   regular: 'Regular',
 }
 
+interface MatrixBounds {
+  fidelityMin: number
+  fidelityMax: number
+  limitMin: number
+  limitMax: number
+  /** Percentil 95 da magnitude do GAP — ver o cálculo em `CityCategoryMatrixSection`. */
+  maxAbsGap: number
+}
+
 interface CellSelection {
-  city: string
-  categoryDescription: string
-  record: DiscountRecord | null
+  columnKey: string
+  rowKey: string
 }
 
 interface CityCategoryMatrixSectionProps {
   matrix: CityCategoryMatrix
-  /** Cada loja da base oficial com a tabela resolvida — dirige o comparativo por loja específica. Vazio se a base de lojas (Configurações) ainda não foi carregada. */
+  /** Cada loja da base oficial com a tabela resolvida — dirige o comparativo por loja específica. Vazio se a base de lojas (enviada em Dados) ainda não foi carregada. */
   storeTabelas: StoreTabela[]
 }
 
 export function CityCategoryMatrixSection({ matrix, storeTabelas }: CityCategoryMatrixSectionProps) {
+  const palette = useThemeStore((state) => state.theme) === 'dark' ? DARK_PALETTE : LIGHT_PALETTE
   const [mode, setMode] = useState<MatrixMode>('gap')
   const [selection, setSelection] = useState<CellSelection | null>(null)
   const [selectedStoreCodes, setSelectedStoreCodes] = useState<number[]>([])
@@ -54,7 +72,7 @@ export function CityCategoryMatrixSection({ matrix, storeTabelas }: CityCategory
 
   const isComparingStores = selectedStoreCodes.length > 0
 
-  const bounds = useMemo(() => {
+  const bounds = useMemo<MatrixBounds>(() => {
     let fidelityMin = 0
     let fidelityMax = 0
     let limitMin = 0
@@ -77,20 +95,34 @@ export function CityCategoryMatrixSection({ matrix, storeTabelas }: CityCategory
     return { fidelityMin, fidelityMax, limitMin, limitMax, maxAbsGap }
   }, [matrix])
 
-  const rows: MatrixAxisItem[] = matrix.categories.map((category) => ({
-    key: String(category.code),
-    label: `${category.code} — ${category.description}`,
-  }))
+  const rows = useMemo<MatrixAxisItem[]>(
+    () =>
+      matrix.categories.map((category) => ({
+        key: String(category.code),
+        label: `${category.code} — ${category.description}`,
+      })),
+    [matrix.categories],
+  )
 
   // Colunas do heatmap — só usadas quando não está comparando lojas
   // específicas (nesse caso a StoreComparisonTable assume, ver abaixo).
-  const columns: MatrixAxisItem[] = matrix.cities.map((city) => ({ key: city, label: tabelaDisplayLabel(city) }))
+  // Dentro do grupo de Maringá o prefixo "Maringá — " seria repetição.
+  const columnGroups = useMemo<MatrixColumnGroup[]>(() => {
+    const toColumn = (tabela: string): MatrixAxisItem => ({ key: tabela, label: tabela })
+    return [
+      { label: 'Cidades de fora', columns: matrix.cities.filter(isOutOfTownTabela).map(toColumn) },
+      { label: 'Tabelas de Maringá', columns: matrix.cities.filter((city) => !isOutOfTownTabela(city)).map(toColumn) },
+    ].filter((group) => group.columns.length > 0)
+  }, [matrix.cities])
 
   function getCell(rowKey: string, columnKey: string): DiscountRecord | undefined {
     const tabela = isComparingStores ? (storeByCode.get(Number(columnKey))?.tabela ?? null) : columnKey
     if (tabela === null) return undefined
     return matrix.cellByKey.get(matrixKey(tabela, Number(rowKey)))
   }
+
+  // Some se a categoria deixou de aparecer (ex.: o filtro de Categoria mudou).
+  const selectedCategory = rows.find((row) => row.key === selection?.rowKey)
 
   const selectedStores = selectedStoreCodes
     .map((code) => storeByCode.get(code))
@@ -104,44 +136,44 @@ export function CityCategoryMatrixSection({ matrix, storeTabelas }: CityCategory
       )
     : matrix.categories
 
-  function cellColor(cell: DiscountRecord | undefined): string {
-    if (mode === 'presenca') return cell ? PRESENT_CELL_COLOR : ABSENT_CELL_COLOR
-    if (mode === 'fidelidade') return sequentialColor(cell?.fidelityPercentage ?? null, bounds.fidelityMin, bounds.fidelityMax)
-    if (mode === 'limite') return sequentialColor(cell?.limitPercentage ?? null, bounds.limitMin, bounds.limitMax)
-    return divergingColor(cell?.gap ?? null, bounds.maxAbsGap)
-  }
+  const getCellView = useCallback(
+    (row: MatrixAxisItem, column: MatrixAxisItem) =>
+      buildCellView(
+        `${tabelaDisplayLabel(column.key)}, ${row.label}`,
+        matrix.cellByKey.get(matrixKey(column.key, Number(row.key))),
+        mode,
+        bounds,
+        palette,
+      ),
+    [matrix.cellByKey, mode, bounds, palette],
+  )
 
-  function cellTitle(row: MatrixAxisItem, column: MatrixAxisItem, cell: DiscountRecord | undefined): string {
-    const prefix = `${column.label} — ${row.label}`
-    if (!cell) return `${prefix}: categoria ausente`
-    if (mode === 'fidelidade') return `${prefix}: Fidelidade ${formatPercentage(cell.fidelityPercentage)}`
-    if (mode === 'limite') return `${prefix}: Limite ${formatPercentage(cell.limitPercentage)}`
-    if (mode === 'presenca') return `${prefix}: categoria presente`
-    return `${prefix}: GAP ${formatPoints(cell.gap)}`
-  }
+  const handleCellClick = useCallback(
+    (row: MatrixAxisItem, column: MatrixAxisItem) => setSelection({ rowKey: row.key, columnKey: column.key }),
+    [],
+  )
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
-      <h2 className="text-base font-semibold text-slate-800">Matriz Cidade × Categoria</h2>
-      <p className="text-xs text-slate-500">
+    <div className="rounded-lg border border-line bg-surface p-5">
+      <h3 className="text-lg font-semibold tracking-tight text-ink">
+        {isComparingStores ? 'Comparação entre lojas' : 'Cidades × categorias'}
+      </h3>
+      <p className="mt-1 text-sm text-muted">
         {isComparingStores
-          ? `${relevantCategories.length} categorias × ${selectedStoreCodes.length} loja(s) — só as categorias com dado para alguma delas.`
-          : `${matrix.categories.length} categorias × ${matrix.cities.length} cidades. Passe o mouse sobre uma célula para ver o valor; clique para o detalhe completo.`}{' '}
-        O filtro de Categoria se aplica aqui; Cidade/Loja e Situação não, pois a Matriz serve pra comparar — escolha
-        lojas específicas abaixo se quiser um comparativo mais focado, com os números direto (sem precisar passar o
-        mouse).
+          ? `${relevantCategories.length} categorias com dado para pelo menos uma das lojas escolhidas.`
+          : 'Clique numa célula para ver Fidelidade, Limite e GAP juntos.'}
       </p>
 
       {storeTabelas.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-xs text-slate-500">
+          <label className="flex items-center gap-2 text-xs text-muted">
             Comparar lojas específicas
             <select
               value=""
               onChange={(event) => {
                 if (event.target.value) setSelectedStoreCodes((codes) => [...codes, Number(event.target.value)])
               }}
-              className="min-w-[14rem] rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700"
+              className="min-w-[14rem] rounded-md border border-line-strong bg-surface px-2 py-1.5 text-sm text-ink-2"
             >
               <option value="" disabled>
                 Adicionar loja...
@@ -159,14 +191,14 @@ export function CityCategoryMatrixSection({ matrix, storeTabelas }: CityCategory
             return (
               <span
                 key={code}
-                className="flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-3 pr-1.5 text-xs text-slate-700"
+                className="flex items-center gap-1.5 rounded-full bg-subtle py-1 pl-3 pr-1.5 text-xs text-ink-2"
               >
                 {store ? `${store.storeCode} — ${store.storeName}` : code}
                 <button
                   type="button"
                   onClick={() => setSelectedStoreCodes((codes) => codes.filter((c) => c !== code))}
                   aria-label="Remover"
-                  className="rounded-full px-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                  className="rounded-full px-1.5 text-muted hover:bg-line hover:text-ink"
                 >
                   ×
                 </button>
@@ -178,7 +210,7 @@ export function CityCategoryMatrixSection({ matrix, storeTabelas }: CityCategory
             <button
               type="button"
               onClick={() => setSelectedStoreCodes([])}
-              className="text-xs text-blue-600 hover:underline"
+              className="text-xs link"
             >
               Limpar comparação
             </button>
@@ -192,65 +224,118 @@ export function CityCategoryMatrixSection({ matrix, storeTabelas }: CityCategory
         </div>
       ) : (
         <>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {(Object.keys(MODE_LABEL) as MatrixMode[]).map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setMode(option)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  mode === option ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {MODE_LABEL[option]}
-              </button>
-            ))}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Valor mostrado na matriz">
+              {(Object.keys(MODE_LABEL) as MatrixMode[]).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => setMode(option)}
+                  aria-pressed={mode === option}
+                  className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                    mode === option ? 'bg-accent-solid text-on-accent' : 'bg-subtle text-ink-2 hover:bg-line'
+                  }`}
+                >
+                  {MODE_LABEL[option]}
+                </button>
+              ))}
+            </div>
+            <MatrixLegend mode={mode} bounds={bounds} palette={palette} />
           </div>
-
-          <MatrixLegend mode={mode} bounds={bounds} />
 
           <div className="mt-3">
             <Matrix
+              rowHeader="Categoria"
               rows={rows}
-              columns={columns}
-              getCell={getCell}
-              cellColor={cellColor}
-              cellTitle={cellTitle}
-              onCellClick={(row, column, cell) =>
-                setSelection({ city: column.label, categoryDescription: row.label, record: cell ?? null })
-              }
+              columnGroups={columnGroups}
+              getCellView={getCellView}
+              onCellClick={handleCellClick}
             />
           </div>
 
-          {selection && <CellDetail selection={selection} onClose={() => setSelection(null)} />}
+          {selection && selectedCategory && (
+            <CellDetail
+              city={tabelaDisplayLabel(selection.columnKey)}
+              category={selectedCategory.label}
+              record={getCell(selection.rowKey, selection.columnKey) ?? null}
+              onClose={() => setSelection(null)}
+            />
+          )}
         </>
       )}
     </div>
   )
 }
 
+function buildCellView(
+  prefix: string,
+  cell: DiscountRecord | undefined,
+  mode: MatrixMode,
+  bounds: MatrixBounds,
+  palette: HeatmapPalette,
+): MatrixCellView {
+  if (!cell) return noDataView(`${prefix}: categoria ausente nos dois arquivos`)
+
+  if (mode === 'presenca') {
+    return {
+      text: '✓',
+      background: palette.present,
+      color: readableTextColor(palette.present),
+      description: `${prefix}: categoria presente`,
+    }
+  }
+
+  const value = cellValue(cell, mode)
+  if (value === null) return noDataView(`${prefix}: presente em só um dos arquivos`)
+
+  const background =
+    mode === 'gap'
+      ? divergingColor(value, bounds.maxAbsGap, palette)
+      : mode === 'fidelidade'
+        ? sequentialColor(value, bounds.fidelityMin, bounds.fidelityMax, palette)
+        : sequentialColor(value, bounds.limitMin, bounds.limitMax, palette)
+  const formatted = mode === 'gap' ? formatPoints(value) : formatPercentage(value)
+
+  return {
+    text: formatCompactDecimal(value),
+    background,
+    color: readableTextColor(background),
+    outline: cell.situation === 'inconsistencia' ? palette.diverging.negative : undefined,
+    description: `${prefix}: ${MODE_LABEL[mode]} ${formatted}`,
+  }
+}
+
+function cellValue(cell: DiscountRecord, mode: Exclude<MatrixMode, 'presenca'>): number | null {
+  if (mode === 'fidelidade') return cell.fidelityPercentage
+  return mode === 'limite' ? cell.limitPercentage : cell.gap
+}
+
+function noDataView(description: string): MatrixCellView {
+  return { text: '—', background: ABSENT_CELL_COLOR, color: 'var(--muted)', description }
+}
+
 function MatrixLegend({
   mode,
   bounds,
+  palette,
 }: {
   mode: MatrixMode
-  bounds: { fidelityMin: number; fidelityMax: number; limitMin: number; limitMax: number; maxAbsGap: number }
+  bounds: MatrixBounds
+  palette: HeatmapPalette
 }) {
   if (mode === 'presenca') {
-    return (
-      <div className="mt-2 flex items-center gap-4 text-xs text-slate-500">
-        <LegendSwatch color={PRESENT_CELL_COLOR} label="Presente" />
-        <LegendSwatch color={ABSENT_CELL_COLOR} label="Ausente" />
-      </div>
-    )
+    return <p className="text-xs text-muted">✓ presente · — ausente nos dois arquivos</p>
   }
 
   if (mode === 'gap') {
+    const { negative, neutral, positive } = palette.diverging
     return (
-      <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-        <span>-{bounds.maxAbsGap.toFixed(0)} p.p.</span>
-        <GradientBar stops={['#e34948', '#f0efec', '#2a78d6']} />
-        <span>+{bounds.maxAbsGap.toFixed(0)} p.p. ou mais</span>
+      <div className="flex items-center gap-2 text-xs text-muted">
+        <InconsistencyKey color={negative} />
+        <span className="tabular-nums">-{formatDecimal(bounds.maxAbsGap, 0)}</span>
+        <GradientBar stops={[negative, neutral, positive]} />
+        <span className="tabular-nums">+{formatDecimal(bounds.maxAbsGap, 0)} p.p.</span>
+        <span className="pl-2">— sem GAP</span>
       </div>
     )
   }
@@ -258,57 +343,66 @@ function MatrixLegend({
   const min = mode === 'fidelidade' ? bounds.fidelityMin : bounds.limitMin
   const max = mode === 'fidelidade' ? bounds.fidelityMax : bounds.limitMax
   return (
-    <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-      <span>{min.toFixed(0)}%</span>
-      <GradientBar stops={['#cde2fb', '#0d366b']} />
-      <span>{max.toFixed(0)}%</span>
+    <div className="flex items-center gap-2 text-xs text-muted">
+      <InconsistencyKey color={palette.diverging.negative} />
+      <span className="tabular-nums">{formatPercentage(min, 0)}</span>
+      <GradientBar stops={palette.sequential} />
+      <span className="tabular-nums">{formatPercentage(max, 0)}</span>
+      <span className="pl-2">— sem dado</span>
     </div>
   )
 }
 
-function GradientBar({ stops }: { stops: string[] }) {
-  return <div className="h-3 w-32 rounded" style={{ background: `linear-gradient(to right, ${stops.join(', ')})` }} />
-}
-
-function LegendSwatch({ color, label }: { color: string; label: string }) {
+function InconsistencyKey({ color }: { color: string }) {
   return (
-    <span className="flex items-center gap-1">
-      <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: color }} />
-      {label}
+    <span className="mr-3 flex items-center gap-1.5">
+      <span className="size-3 rounded-sm" style={{ boxShadow: `inset 0 0 0 2px ${color}` }} aria-hidden="true" />
+      Fidelidade acima do Limite
     </span>
   )
 }
 
-function CellDetail({ selection, onClose }: { selection: CellSelection; onClose: () => void }) {
-  const { city, categoryDescription, record } = selection
+function GradientBar({ stops }: { stops: string[] }) {
+  return <div className="h-3 w-28 rounded" style={{ background: `linear-gradient(to right, ${stops.join(', ')})` }} />
+}
 
+interface CellDetailProps {
+  city: string
+  category: string
+  /** Null quando a categoria não existe para a cidade em nenhum dos arquivos. */
+  record: DiscountRecord | null
+  onClose: () => void
+}
+
+/** Fica preso ao pé da janela: a matriz é alta, e abaixo dela o detalhe abriria fora da tela. */
+function CellDetail({ city, category, record, onClose }: CellDetailProps) {
   return (
-    <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-medium text-slate-800">{categoryDescription}</p>
-          <p className="text-xs text-slate-500">{city}</p>
-        </div>
-        <button type="button" onClick={onClose} className="text-xs text-slate-400 hover:text-slate-600">
-          Fechar
-        </button>
+    <div
+      role="status"
+      className="sticky bottom-4 z-30 mt-4 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-lg border border-line-strong bg-surface p-4 text-sm shadow-lg"
+    >
+      <div className="min-w-48 flex-1">
+        <p className="font-semibold text-ink">{category}</p>
+        <p className="text-xs text-muted">{city}</p>
       </div>
 
       {record ? (
-        <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="flex flex-wrap gap-x-8 gap-y-2">
           <DetailItem label="Fidelidade" value={formatPercentage(record.fidelityPercentage)} />
           <DetailItem label="Limite" value={formatPercentage(record.limitPercentage)} />
           <DetailItem label="GAP" value={formatPoints(record.gap)} />
           <DetailItem
             label="Situação"
-            value={record.situation === 'sem_par' ? 'Sem par' : SITUATION_LABEL[record.situation]}
+            value={record.situation === 'sem_par' ? 'Só em um dos arquivos' : SITUATION_LABEL[record.situation]}
           />
         </dl>
       ) : (
-        <p className="mt-3 text-slate-600">
-          Categoria ausente — não há registro desta categoria para {city} em nenhum dos dois arquivos.
-        </p>
+        <p className="text-ink-2">Esta categoria não aparece para esta cidade em nenhum dos dois arquivos.</p>
       )}
+
+      <button type="button" onClick={onClose} className="text-sm link">
+        Fechar
+      </button>
     </div>
   )
 }
@@ -316,8 +410,8 @@ function CellDetail({ selection, onClose }: { selection: CellSelection; onClose:
 function DetailItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="font-medium text-slate-800">{value}</dd>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="font-medium text-ink">{value}</dd>
     </div>
   )
 }

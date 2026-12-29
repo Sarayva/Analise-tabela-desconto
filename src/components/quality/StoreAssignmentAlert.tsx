@@ -24,29 +24,29 @@ export function StoreAssignmentAlert({ problems, availableTabelas }: StoreAssign
   return (
     <div className="flex flex-col gap-4">
       {problems.length > 0 && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-5">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-red-800">
+        <div className="rounded-lg border border-danger-line bg-danger-soft p-5">
+          <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-danger">
             <span aria-hidden="true">⚠</span>
-            {problems.length} loja(s) com tabela de desconto incorreta
-          </h2>
-          <p className="mt-1 text-sm text-red-700">
-            Essas lojas aparecem em mais de uma tabela de desconto dentro dos arquivos. Na coluna
-            "Atribuída a", a(s) tabela(s) riscada(s) em vermelho é(são) a(s) que não deveria(m) ter
-            essa loja — escolha a tabela correta pra cada uma. A correção fica só nesta análise, o
-            arquivo original não é alterado.
+            {problems.length === 1
+              ? '1 loja com tabela de desconto incorreta'
+              : `${problems.length} lojas com tabela de desconto incorreta`}
+          </h3>
+          <p className="mt-1 text-sm text-ink-2">
+            Uma loja deve estar em uma tabela só. As tabelas riscadas não deveriam ter a loja: escolha a certa na última
+            coluna. A correção vale só neste painel, a planilha original não é alterada.
           </p>
 
-          <div className="mt-3 overflow-x-auto rounded-md border border-red-200 bg-white">
-            <table className="min-w-full divide-y divide-red-100 text-left text-sm">
-              <thead className="bg-red-50">
+          <div className="mt-3 overflow-x-auto rounded-md border border-danger-line bg-surface">
+            <table className="min-w-full divide-y divide-danger-line text-left text-sm">
+              <thead className="bg-subtle">
                 <tr>
-                  <th className="px-3 py-2 font-medium text-red-800">Loja</th>
-                  <th className="px-3 py-2 font-medium text-red-800">Cidade real</th>
-                  <th className="px-3 py-2 font-medium text-red-800">Atribuída a</th>
-                  <th className="px-3 py-2 font-medium text-red-800">Tabela correta</th>
+                  <th className="px-3 py-2 font-medium text-ink-2">Loja</th>
+                  <th className="px-3 py-2 font-medium text-ink-2">Cidade real</th>
+                  <th className="px-3 py-2 font-medium text-ink-2">Atribuída a</th>
+                  <th className="px-3 py-2 font-medium text-ink-2">Tabela correta</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-red-100">
+              <tbody className="divide-y divide-danger-line">
                 {problems.map((problem) => {
                   const likelyCorrectTabelas = problem.assignedTabelas.filter(
                     (tabela) => !problem.incorrectTabelas.includes(tabela),
@@ -55,20 +55,20 @@ export function StoreAssignmentAlert({ problems, availableTabelas }: StoreAssign
 
                   return (
                     <tr key={problem.storeCode}>
-                      <td className="px-3 py-2 text-slate-700">
+                      <td className="px-3 py-2 text-ink-2">
                         {problem.storeCode} — {problem.storeName}
                       </td>
-                      <td className="px-3 py-2 text-slate-700">
+                      <td className="px-3 py-2 text-ink-2">
                         {problem.expectedCity ?? (
-                          <span className="text-amber-700">não consta na lista oficial</span>
+                          <span className="text-warn">não consta na lista oficial</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-slate-700">
+                      <td className="px-3 py-2 text-ink-2">
                         {problem.assignedTabelas.map((tabela, index) => (
                           <span key={tabela}>
                             {index > 0 && ', '}
                             {problem.incorrectTabelas.includes(tabela) ? (
-                              <span className="text-red-700 line-through decoration-2" title="Essa tabela não deveria ter essa loja">
+                              <span className="text-danger line-through decoration-2" title="Essa tabela não deveria ter essa loja">
                                 {tabela}
                               </span>
                             ) : (
@@ -80,11 +80,12 @@ export function StoreAssignmentAlert({ problems, availableTabelas }: StoreAssign
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
                           <select
+                            aria-label={`Tabela correta da loja ${problem.storeCode}`}
                             defaultValue=""
                             onChange={(event) => {
                               if (event.target.value) setOverride(problem.storeCode, event.target.value)
                             }}
-                            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm text-slate-700"
+                            className="rounded-md border border-line-strong bg-surface px-2 py-1 text-sm text-ink-2"
                           >
                             <option value="" disabled>
                               Selecionar...
@@ -99,7 +100,7 @@ export function StoreAssignmentAlert({ problems, availableTabelas }: StoreAssign
                             <button
                               type="button"
                               onClick={() => setOverride(problem.storeCode, suggestedTabela)}
-                              className="whitespace-nowrap text-xs text-blue-600 hover:underline"
+                              className="whitespace-nowrap text-xs link"
                             >
                               Usar "{suggestedTabela}"
                             </button>
@@ -116,21 +117,23 @@ export function StoreAssignmentAlert({ problems, availableTabelas }: StoreAssign
       )}
 
       {correctedEntries.length > 0 && (
-        <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-5">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
+        <div className="rounded-lg border border-ok-line bg-ok-soft p-5">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-ok">
             <span aria-hidden="true">✓</span>
-            {correctedEntries.length} loja(s) corrigida(s) manualmente
-          </h2>
+            {correctedEntries.length === 1
+              ? '1 loja corrigida por você'
+              : `${correctedEntries.length} lojas corrigidas por você`}
+          </h3>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {correctedEntries.map(([code, tabela]) => (
-              <li key={code} className="flex items-center justify-between border-b border-emerald-100 py-1">
-                <span className="text-slate-700">
+              <li key={code} className="flex items-center justify-between border-b border-ok-line py-1">
+                <span className="text-ink-2">
                   Loja {code} → <span className="font-medium">{tabela}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => clearOverride(Number(code))}
-                  className="text-xs text-emerald-700 hover:underline"
+                  className="text-xs text-ok hover:underline"
                 >
                   Desfazer
                 </button>

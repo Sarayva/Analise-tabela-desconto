@@ -126,19 +126,19 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm text-slate-500">
-        Define um GAP e aplica pra todas as categorias de uma tabela de uma vez — em vez de ajustar categoria por
-        categoria na Tabela detalhada.
+      <p className="text-sm text-muted">
+        Escolha uma tabela e o GAP desejado para ajustar todas as categorias dela de uma vez. Os ajustes ficam salvos
+        neste navegador e aparecem também na Tabela detalhada.
       </p>
 
-      <div className="rounded-lg border border-slate-200 bg-white p-5">
+      <div className="rounded-lg border border-line bg-surface p-5">
         <div className="grid gap-4 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-xs text-slate-500">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Tabela
             <select
               value={tabela}
               onChange={(event) => handleTabelaChange(event.target.value)}
-              className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700"
+              className="rounded-md border border-line-strong bg-surface px-2 py-1.5 text-sm text-ink-2"
             >
               <option value="" disabled>
                 Selecionar...
@@ -151,19 +151,19 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
             </select>
           </label>
 
-          <label className="flex flex-col gap-1 text-xs text-slate-500">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Base
             <select
               value={base}
               onChange={(event) => handleBaseChange(event.target.value as AdjustmentBase)}
-              className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700"
+              className="rounded-md border border-line-strong bg-surface px-2 py-1.5 text-sm text-ink-2"
             >
               <option value="fidelidade">Fidelidade</option>
               <option value="limite">Limite</option>
             </select>
           </label>
 
-          <label className="flex flex-col gap-1 text-xs text-slate-500">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             GAP desejado (p.p.)
             <input
               type="number"
@@ -174,20 +174,20 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
                 setAppliedCount(null)
               }}
               placeholder="ex.: 5"
-              className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700"
+              className="rounded-md border border-line-strong bg-surface px-2 py-1.5 text-sm text-ink-2"
             />
           </label>
         </div>
 
         {tabela !== '' && hasValidGap && preview && (
-          <p className="mt-4 text-sm text-slate-600">
+          <p className="mt-4 text-sm text-ink-2">
             Vai gravar <span className="font-medium">{BASE_LABEL[base]}</span> (do jeito que estiver abaixo — original
             ou editada) e recalcular <span className="font-medium">{BASE_LABEL[otherBase(base)]}</span> em{' '}
             <span className="font-medium">{preview.entries.length} categoria(s)</span> de {tabelaDisplayLabel(tabela)}
             {preview.skippedCount > 0 && (
               <>
                 {' '}
-                <span className="text-amber-700">
+                <span className="text-warn">
                   ({preview.skippedCount} categoria(s) ainda sem {BASE_LABEL[base].toLowerCase()} — preencha na tabela
                   abaixo pra incluir)
                 </span>
@@ -202,7 +202,7 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
             type="button"
             onClick={handleApply}
             disabled={!canApply}
-            className="rounded-md bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-40"
+            className="rounded-md bg-accent-solid px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-solid-hover disabled:opacity-40"
           >
             Aplicar a todas as categorias
           </button>
@@ -211,48 +211,48 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
             type="button"
             onClick={handleExport}
             disabled={tabela === '' || exportStatus === 'exportando'}
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            className="rounded-md border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink-2 hover:bg-subtle disabled:opacity-40"
             title="Exporta a tabela completa (todas as categorias) com os ajustes atuais já aplicados"
           >
-            {exportStatus === 'exportando' ? 'Gerando...' : 'Exportar Excel'}
+            {exportStatus === 'exportando' ? 'Gerando...' : 'Exportar tabela da cidade'}
           </button>
 
           {exportStatus === 'erro' && (
-            <span className="text-xs text-red-600">Não foi possível gerar o arquivo. Tente de novo.</span>
+            <span className="text-xs text-danger">Não foi possível gerar o arquivo. Tente de novo.</span>
           )}
           {appliedCount !== null && (
-            <span className="text-sm text-emerald-700">✓ {appliedCount} categoria(s) ajustada(s).</span>
+            <span className="text-sm text-ok">✓ {appliedCount} categoria(s) ajustada(s).</span>
           )}
         </div>
       </div>
 
       {tabela !== '' && rows.length > 0 && (
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
-          <h3 className="text-sm font-semibold text-slate-800">Categorias de {tabelaDisplayLabel(tabela)}</h3>
-          <p className="mt-1 text-xs text-slate-500">
+        <div className="rounded-lg border border-line bg-surface p-5">
+          <h3 className="text-lg font-semibold tracking-tight text-ink">Categorias de {tabelaDisplayLabel(tabela)}</h3>
+          <p className="mt-1 text-sm text-muted">
             Categorias sem {BASE_LABEL[base].toLowerCase()} aparecem primeiro. Edite o valor de {BASE_LABEL[base]} de
             qualquer categoria — o ajuste em massa usa o que estiver aqui (editado ou original), não o que estava
             salvo de antes.
           </p>
 
-          <div className="mt-3 max-h-[480px] overflow-auto rounded-md border border-slate-100">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="sticky top-0 bg-slate-50">
+          <div className="mt-3 max-h-[480px] overflow-auto rounded-md border border-line">
+            <table className="min-w-full divide-y divide-line text-left text-sm">
+              <thead className="sticky top-0 bg-subtle">
                 <tr>
-                  <th className="px-3 py-2 font-medium text-slate-600">Código</th>
-                  <th className="px-3 py-2 font-medium text-slate-600">Categoria</th>
-                  <th className="border-l border-slate-200 px-3 py-2 text-right font-medium text-slate-600">
+                  <th className="border-l-4 border-l-transparent px-3 py-2 font-medium text-ink-2">Código</th>
+                  <th className="px-3 py-2 font-medium text-ink-2">Categoria</th>
+                  <th className="border-l border-line px-3 py-2 text-right font-medium text-ink-2">
                     {BASE_LABEL[base]}
                   </th>
-                  <th className="border-l border-slate-200 px-3 py-2 text-right font-medium text-slate-600">
+                  <th className="border-l border-line px-3 py-2 text-right font-medium text-ink-2">
                     {BASE_LABEL[otherBase(base)]} antes
                   </th>
-                  <th className="px-3 py-2 text-right font-medium text-slate-600">
+                  <th className="px-3 py-2 text-right font-medium text-ink-2">
                     {BASE_LABEL[otherBase(base)]} depois
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {rows.map(({ record, original, overrideText, effectiveBase }) => {
                   const otherOriginal = base === 'fidelidade' ? record.limitPercentage : record.fidelityPercentage
                   const otherComputed = hasValidGap && gap !== null && effectiveBase !== null
@@ -263,14 +263,19 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
                   const isMissing = original === null
 
                   return (
-                    <tr key={record.categoryCode} className={isMissing ? 'bg-amber-50' : undefined}>
-                      <td className="px-3 py-1.5 text-slate-500">{record.categoryCode}</td>
-                      <td className="px-3 py-1.5 text-slate-700">{record.categoryDescription}</td>
-                      <td className="border-l border-slate-100 px-2 py-1">
-                        <div className="flex items-center gap-1.5">
+                    <tr key={record.categoryCode} className="hover:bg-subtle">
+                      <td
+                        className={`border-l-4 px-3 py-1.5 text-muted ${isMissing ? 'border-l-status-warning' : 'border-l-transparent'}`}
+                      >
+                        {record.categoryCode}
+                      </td>
+                      <td className="px-3 py-1.5 text-ink-2">{record.categoryDescription}</td>
+                      <td className="border-l border-line px-2 py-1">
+                        <div className="flex items-center justify-end gap-1.5">
                           <input
                             type="number"
                             step="0.1"
+                            aria-label={`${BASE_LABEL[base]} de ${record.categoryDescription}`}
                             value={overrideText ?? original ?? ''}
                             placeholder={isMissing ? 'sem valor — preencha' : formatPercentage(original)}
                             onChange={(event) =>
@@ -280,18 +285,18 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
                               }))
                             }
                             className={`w-24 rounded-md border px-2 py-1 text-right text-sm ${
-                              isMissing ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-300 text-slate-700'
+                              isMissing ? 'border-warn-line bg-warn-soft text-warn' : 'border-line-strong text-ink-2'
                             }`}
                           />
                           <TrendIndicator before={original} after={effectiveBase} />
                         </div>
                       </td>
-                      <td className="border-l border-slate-100 px-3 py-1.5 text-right text-slate-500">
+                      <td className="border-l border-line px-3 py-1.5 text-right text-muted">
                         {formatPercentage(otherOriginal)}
                       </td>
                       <td className="px-3 py-1.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
-                          <span className="font-medium text-slate-800">
+                          <span className="font-medium text-ink">
                             {otherComputed !== null ? formatPercentage(otherComputed) : '—'}
                           </span>
                           <TrendIndicator before={otherOriginal} after={otherComputed} />

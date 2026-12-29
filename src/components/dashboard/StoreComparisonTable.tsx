@@ -16,19 +16,19 @@ interface StoreComparisonTableProps {
  */
 export function StoreComparisonTable({ categories, stores, getCell }: StoreComparisonTableProps) {
   return (
-    <div className="max-h-[560px] overflow-auto rounded-md border border-slate-200">
-      <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-        <thead className="sticky top-0 z-10 bg-slate-50">
+    <div className="max-h-[560px] overflow-auto rounded-md border border-line">
+      <table className="min-w-full divide-y divide-line text-left text-sm">
+        <thead className="sticky top-0 z-10 bg-subtle">
           <tr>
             <th
               rowSpan={2}
-              className="sticky left-0 z-10 w-16 min-w-[4rem] bg-slate-50 px-3 py-2 align-bottom font-medium text-slate-600"
+              className="sticky left-0 z-10 w-16 min-w-[4rem] bg-subtle px-3 py-2 align-bottom font-medium text-ink-2"
             >
               Código
             </th>
             <th
               rowSpan={2}
-              className="sticky left-16 z-10 bg-slate-50 px-3 py-2 align-bottom font-medium text-slate-600"
+              className="sticky left-16 z-10 bg-subtle px-3 py-2 align-bottom font-medium text-ink-2"
             >
               Categoria
             </th>
@@ -36,10 +36,10 @@ export function StoreComparisonTable({ categories, stores, getCell }: StoreCompa
               <th
                 key={store.storeCode}
                 colSpan={3}
-                className="border-l border-slate-200 px-3 py-1.5 text-center font-medium text-slate-700"
+                className="border-l border-line px-3 py-1.5 text-center font-medium text-ink-2"
               >
                 {store.storeCode} — {store.storeName}
-                <span className="block text-[11px] font-normal text-slate-400">
+                <span className="block text-[11px] font-normal text-muted">
                   {store.city} · Tabela: {store.tabela ? tabelaDisplayLabel(store.tabela) : 'sem tabela atribuída'}
                 </span>
               </th>
@@ -51,13 +51,13 @@ export function StoreComparisonTable({ categories, stores, getCell }: StoreCompa
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-line">
           {categories.map((category) => (
             <tr key={category.code}>
-              <td className="sticky left-0 z-[1] w-16 min-w-[4rem] bg-white px-3 py-1.5 text-slate-500">
+              <td className="sticky left-0 z-[1] w-16 min-w-[4rem] bg-surface px-3 py-1.5 text-muted">
                 {category.code}
               </td>
-              <td className="sticky left-16 z-[1] bg-white px-3 py-1.5 text-slate-700">{category.description}</td>
+              <td className="sticky left-16 z-[1] bg-surface px-3 py-1.5 text-ink-2">{category.description}</td>
               {stores.map((store) => {
                 const cell = getCell(category.code, store.storeCode)
                 return (
@@ -80,11 +80,11 @@ export function StoreComparisonTable({ categories, stores, getCell }: StoreCompa
 function StoreColumnLabels() {
   return (
     <>
-      <th className="border-l border-slate-200 px-3 py-1 text-right text-[11px] font-normal text-slate-500">
+      <th className="border-l border-line px-3 py-1 text-right text-[11px] font-normal text-muted">
         Fidelidade
       </th>
-      <th className="px-3 py-1 text-right text-[11px] font-normal text-slate-500">Limite</th>
-      <th className="px-3 py-1 text-right text-[11px] font-normal text-slate-500">GAP</th>
+      <th className="px-3 py-1 text-right text-[11px] font-normal text-muted">Limite</th>
+      <th className="px-3 py-1 text-right text-[11px] font-normal text-muted">GAP</th>
     </>
   )
 }
@@ -92,9 +92,9 @@ function StoreColumnLabels() {
 function StoreCells({ fidelity, limit, gap }: { fidelity: number | null; limit: number | null; gap: number | null }) {
   return (
     <>
-      <td className="border-l border-slate-100 px-3 py-1.5 text-right text-slate-700">{formatPercentage(fidelity)}</td>
-      <td className="px-3 py-1.5 text-right text-slate-700">{formatPercentage(limit)}</td>
-      <td className={`px-3 py-1.5 text-right font-medium ${gap !== null && gap < 0 ? 'text-red-600' : 'text-slate-800'}`}>
+      <td className="border-l border-line px-3 py-1.5 text-right text-ink-2">{formatPercentage(fidelity)}</td>
+      <td className="px-3 py-1.5 text-right text-ink-2">{formatPercentage(limit)}</td>
+      <td className={`px-3 py-1.5 text-right font-medium ${gap !== null && gap < 0 ? 'text-danger' : 'text-ink'}`}>
         {formatPoints(gap)}
       </td>
     </>

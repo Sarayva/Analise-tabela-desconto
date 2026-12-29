@@ -4,6 +4,7 @@ import type { SituationFilterValue } from '../../domain/filterRecords'
 import { NO_CITY_SELECTION, selectByCity, selectByStore } from '../../domain/resolveCityFilterSelection'
 import type { StoreTabela } from '../../domain/resolveStoreTabelas'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
+import type { DiscountRecord } from '../../domain/types'
 import { useFilterStore } from '../../state/useFilterStore'
 import { formatCount } from './format'
 
@@ -17,13 +18,16 @@ const SITUATION_OPTIONS: { value: SituationFilterValue; label: string }[] = [
 interface FilterBarProps {
   /** Cidades e categorias disponíveis — sempre a partir dos dados completos, para as opções não encolherem ao filtrar. */
   fullMatrix: CityCategoryMatrix
-  /** Cada loja da base oficial com a tabela resolvida — dirige o filtro em cascata Cidade → Loja. Vazio se a base de lojas (Configurações) ainda não foi carregada. */
+  /** Cada loja da base oficial com a tabela resolvida — dirige o filtro em cascata Cidade → Loja. Vazio se a base de lojas (enviada em Dados) ainda não foi carregada. */
   storeTabelas: StoreTabela[]
-  visibleCount: number
+  /** Registros que passaram pelos filtros atuais. */
+  visibleRecords: DiscountRecord[]
   totalCount: number
+  /** Telas que comparam todas as cidades usam só o filtro de Categoria; os outros não aparecem. */
+  onlyCategory: boolean
 }
 
-export function FilterBar({ fullMatrix, storeTabelas, visibleCount, totalCount }: FilterBarProps) {
+export function FilterBar({ fullMatrix, storeTabelas, visibleRecords, totalCount, onlyCategory }: FilterBarProps) {
   const city = useFilterStore((state) => state.city)
   const realCity = useFilterStore((state) => state.realCity)
   const storeCode = useFilterStore((state) => state.storeCode)
@@ -35,10 +39,15 @@ export function FilterBar({ fullMatrix, storeTabelas, visibleCount, totalCount }
   const reset = useFilterStore((state) => state.reset)
 
   const hasStoreDirectory = storeTabelas.length > 0
-  const hasActiveFilter = city !== null || realCity !== null || categoryCode !== null || situation !== null
+  const hasCityFilter = city !== null || realCity !== null
+  const hasActiveFilter = categoryCode !== null || (!onlyCategory && (hasCityFilter || situation !== null))
+  const ignoresActiveFilter = onlyCategory && (hasCityFilter || situation !== null)
   const selectedCategory = fullMatrix.categories.find((c) => c.code === categoryCode) ?? null
   const selectedCategoryDescription = selectedCategory ? `${selectedCategory.code} — ${selectedCategory.description}` : null
   const selectedStore = storeCode !== null ? storeTabelas.find((s) => s.storeCode === storeCode) : undefined
+
+  const visibleCities = new Set(visibleRecords.map((record) => record.city)).size
+  const visibleCategories = new Set(visibleRecords.map((record) => record.categoryCode)).size
 
   const cityOptions = useMemo(
     () =>
@@ -56,7 +65,7 @@ export function FilterBar({ fullMatrix, storeTabelas, visibleCount, totalCount }
     [storeTabelas, realCity],
   )
 
-  // Sem a base de lojas carregada (Configurações), cai de volta pro filtro
+  // Sem a base de lojas carregada (enviada em Dados), cai de volta pro filtro
   // direto por tabela — ordenado pelo nome de exibição (não pelo nome bruto),
   // pra Maringá ficar agrupado sob "Maringá — ..." em vez de espalhado.
   const tabelaFallbackOptions = useMemo(
@@ -68,21 +77,23 @@ export function FilterBar({ fullMatrix, storeTabelas, visibleCount, totalCount }
   )
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <Breadcrumb
-        city={city}
-        realCity={realCity}
-        storeLabel={selectedStore ? `${selectedStore.storeCode} — ${selectedStore.storeName}` : null}
-        categoryDescription={selectedCategoryDescription}
-        onGoToOverview={reset}
-        onGoToCity={() =>
-          setCitySelection(realCity !== null ? selectByCity(realCity, storeTabelas) : NO_CITY_SELECTION)
-        }
-        onGoToStore={() => setCategoryCode(null)}
-      />
+    <div className="border-b border-line pb-5">
+      {!onlyCategory && (hasCityFilter || categoryCode !== null) && (
+        <Breadcrumb
+          city={city}
+          realCity={realCity}
+          storeLabel={selectedStore ? `${selectedStore.storeCode} — ${selectedStore.storeName}` : null}
+          categoryDescription={selectedCategoryDescription}
+          onGoToOverview={reset}
+          onGoToCity={() =>
+            setCitySelection(realCity !== null ? selectByCity(realCity, storeTabelas) : NO_CITY_SELECTION)
+          }
+          onGoToStore={() => setCategoryCode(null)}
+        />
+      )}
 
-      <div className="mt-3 flex flex-wrap items-end gap-3">
-        {hasStoreDirectory ? (
+      <div className="flex flex-wrap items-end gap-3">
+        {onlyCategory ? null : hasStoreDirectory ? (
           <>
             <FilterSelect
               label="Cidade"
@@ -131,21 +142,35 @@ export function FilterBar({ fullMatrix, storeTabelas, visibleCount, totalCount }
             ...fullMatrix.categories.map((c) => ({ value: String(c.code), label: `${c.code} — ${c.description}` })),
           ]}
         />
-        <FilterSelect
-          label="Situação"
-          value={situation ?? ''}
-          onChange={(value) => setSituation(value === '' ? null : (value as SituationFilterValue))}
-          options={[{ value: '', label: 'Todas' }, ...SITUATION_OPTIONS]}
-        />
+        {!onlyCategory && (
+          <FilterSelect
+            label="Situação"
+            value={situation ?? ''}
+            onChange={(value) => setSituation(value === '' ? null : (value as SituationFilterValue))}
+            options={[{ value: '', label: 'Todas' }, ...SITUATION_OPTIONS]}
+          />
+        )}
 
         {hasActiveFilter && (
-          <button type="button" onClick={reset} className="pb-1.5 text-xs text-blue-600 hover:underline">
+          <button
+            type="button"
+            onClick={onlyCategory ? () => setCategoryCode(null) : reset}
+            className="pb-1.5 text-xs link"
+          >
             Limpar filtros
           </button>
         )}
 
-        <span className="ml-auto pb-1.5 text-xs text-slate-500">
-          Mostrando {formatCount(visibleCount)} de {formatCount(totalCount)} registros
+        {ignoresActiveFilter && (
+          <p className="pb-1.5 text-xs text-muted">
+            Aqui aparecem todas as cidades: os filtros de Cidade e Situação das outras telas não se aplicam.
+          </p>
+        )}
+
+        <span className="ml-auto pb-1.5 text-xs text-muted">
+          {visibleCities} {visibleCities === 1 ? 'cidade' : 'cidades'}, {visibleCategories}{' '}
+          {visibleCategories === 1 ? 'categoria' : 'categorias'}, {formatCount(visibleRecords.length)} de{' '}
+          {formatCount(totalCount)} registros
         </span>
       </div>
     </div>
@@ -164,12 +189,12 @@ function FilterSelect({
   options: { value: string; label: string }[]
 }) {
   return (
-    <label className="flex flex-col gap-1 text-xs text-slate-500">
+    <label className="flex flex-col gap-1 text-xs text-muted">
       {label}
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-w-[10rem] rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700"
+        className="min-w-[10rem] rounded-md border border-line-strong bg-surface px-2 py-1.5 text-sm text-ink-2"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -203,21 +228,21 @@ function Breadcrumb({
   const cityLabel = realCity ?? (city !== null ? tabelaDisplayLabel(city) : null)
 
   return (
-    <nav className="flex flex-wrap items-center gap-1.5 text-sm" aria-label="Navegação de detalhamento">
+    <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-sm" aria-label="Navegação de detalhamento">
       <button
         type="button"
         onClick={onGoToOverview}
-        className={!cityLabel ? 'font-medium text-slate-800' : 'text-blue-600 hover:underline'}
+        className={!cityLabel ? 'font-medium text-ink' : 'link'}
       >
-        Visão geral
+        Todas as cidades
       </button>
       {cityLabel && (
         <>
-          <span className="text-slate-400">→</span>
+          <span className="text-muted">→</span>
           <button
             type="button"
             onClick={onGoToCity}
-            className={!storeLabel && !categoryDescription ? 'font-medium text-slate-800' : 'text-blue-600 hover:underline'}
+            className={!storeLabel && !categoryDescription ? 'font-medium text-ink' : 'link'}
           >
             {cityLabel}
           </button>
@@ -225,11 +250,11 @@ function Breadcrumb({
       )}
       {storeLabel && (
         <>
-          <span className="text-slate-400">→</span>
+          <span className="text-muted">→</span>
           <button
             type="button"
             onClick={onGoToStore}
-            className={!categoryDescription ? 'font-medium text-slate-800' : 'text-blue-600 hover:underline'}
+            className={!categoryDescription ? 'font-medium text-ink' : 'link'}
           >
             {storeLabel}
           </button>
@@ -237,8 +262,8 @@ function Breadcrumb({
       )}
       {categoryDescription && (
         <>
-          <span className="text-slate-400">→</span>
-          <span className="font-medium text-slate-800">{categoryDescription}</span>
+          <span className="text-muted">→</span>
+          <span className="font-medium text-ink">{categoryDescription}</span>
         </>
       )}
     </nav>

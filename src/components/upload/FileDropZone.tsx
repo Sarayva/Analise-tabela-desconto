@@ -1,12 +1,11 @@
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ACCEPTED_EXTENSIONS } from '../../config/fileFormat'
-import type { UploadSlotStatus } from '../../state/useUploadStore'
 
 interface FileDropZoneProps {
+  /** O que está sendo enviado, para leitores de tela (ex.: "Desconto Fidelidade"). */
   label: string
-  description: string
-  status: UploadSlotStatus
-  fileNames: string[]
+  /** Já há um arquivo em uso: a área encolhe e passa a oferecer a troca. */
+  hasFile: boolean
   onFilesSelected: (files: File[]) => void
   /** Permite selecionar mais de um arquivo de uma vez (ex.: lojas de fora + Maringá). */
   multiple?: boolean
@@ -14,25 +13,23 @@ interface FileDropZoneProps {
   acceptedExtensions?: readonly string[]
 }
 
-const STATUS_TEXT: Record<UploadSlotStatus, string> = {
-  vazio: 'Nenhum arquivo selecionado',
-  lendo: 'Lendo arquivo...',
-  pronto: 'Arquivo carregado',
-  erro: 'Não foi possível processar o arquivo',
-}
-
+/** Área de envio: arrastar arquivos ou clicar para escolher. */
 export function FileDropZone({
   label,
-  description,
-  status,
-  fileNames,
+  hasFile,
   onFilesSelected,
   multiple = false,
   acceptedExtensions = ACCEPTED_EXTENSIONS,
 }: FileDropZoneProps) {
-  const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [isDraggingOver, setIsDraggingOver] = useState(false)
+
+  const title = hasFile
+    ? 'Arraste ou clique para substituir'
+    : multiple
+      ? 'Arraste os arquivos aqui ou clique para escolher'
+      : 'Arraste o arquivo aqui ou clique para escolher'
+  const formats = `${acceptedExtensions.join(', ')}${multiple ? '. Se for mais de um (ex.: lojas de fora e Maringá), envie todos juntos' : ''}`
 
   function handleFiles(files: FileList | null) {
     if (!files || files.length === 0) return
@@ -40,13 +37,10 @@ export function FileDropZone({
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-sm font-medium text-slate-700">
-        {label}
-      </label>
-
+    <>
       <button
         type="button"
+        aria-label={`${label}: ${title}. Formatos: ${formats}`}
         onClick={() => inputRef.current?.click()}
         onDragOver={(event) => {
           event.preventDefault()
@@ -58,45 +52,28 @@ export function FileDropZone({
           setIsDraggingOver(false)
           handleFiles(event.dataTransfer.files)
         }}
-        className={`flex flex-col items-center gap-1 rounded-lg border-2 border-dashed px-6 py-8 text-center transition-colors ${
-          isDraggingOver
-            ? 'border-blue-400 bg-blue-50'
-            : status === 'erro'
-              ? 'border-red-300 bg-red-50'
-              : status === 'pronto'
-                ? 'border-emerald-300 bg-emerald-50'
-                : 'border-slate-300 bg-white hover:border-slate-400'
-        }`}
+        className={`flex w-full flex-col items-center gap-0.5 rounded-lg border-2 border-dashed px-4 text-center transition-colors ${
+          hasFile ? 'py-3' : 'py-8'
+        } ${isDraggingOver ? 'border-accent bg-accent-soft' : 'border-line-strong bg-surface hover:border-accent hover:bg-subtle'}`}
       >
-        <span className="text-sm font-medium text-slate-700">
-          Arraste o(s) arquivo(s) aqui ou clique para selecionar
-        </span>
-        <span className="text-xs text-slate-500">
-          Formatos aceitos: {acceptedExtensions.join(', ')}
-          {multiple ? ' · pode selecionar mais de um arquivo' : ''}
-        </span>
+        <span className="text-sm font-medium text-ink">{title}</span>
+        <span className="text-xs text-muted">{formats}</span>
       </button>
 
       <input
         ref={inputRef}
-        id={inputId}
         type="file"
         multiple={multiple}
         accept={acceptedExtensions.join(',')}
+        tabIndex={-1}
+        aria-hidden="true"
         className="sr-only"
-        onChange={(event) => handleFiles(event.target.files)}
+        onChange={(event) => {
+          handleFiles(event.target.files)
+          // Sem limpar, o navegador não avisa quando o mesmo arquivo é escolhido de novo depois de corrigido.
+          event.target.value = ''
+        }}
       />
-
-      <p className="text-xs text-slate-500">{description}</p>
-
-      <p
-        className={`text-sm ${
-          status === 'erro' ? 'text-red-600' : status === 'pronto' ? 'text-emerald-600' : 'text-slate-500'
-        }`}
-      >
-        {STATUS_TEXT[status]}
-        {fileNames.length > 0 ? ` — ${fileNames.join(', ')}` : ''}
-      </p>
-    </div>
+    </>
   )
 }

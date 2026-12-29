@@ -1,77 +1,44 @@
-import { useMemo } from 'react'
-import { SOURCE_FILE_LABEL } from '../../config/fileFormat'
-import { applyStoreOverrides } from '../../domain/applyStoreOverrides'
-import { useAnalysisData } from '../../state/useAnalysisData'
-import { useStoreDirectoryStore } from '../../state/useStoreDirectoryStore'
-import { useStoreOverridesStore } from '../../state/useStoreOverridesStore'
+import { useNavigationStore } from '../../state/useNavigationStore'
+import { useStoreAssignmentProblems } from '../../state/useStoreAssignmentProblems'
 import { useUploadStore } from '../../state/useUploadStore'
-import { findStoreAssignmentProblems } from '../../validation/findStoreAssignmentProblems'
-import { QualitySummary } from '../quality/QualitySummary'
-import { StoreAssignmentAlert } from '../quality/StoreAssignmentAlert'
-import { FileDropZone } from './FileDropZone'
-import { FilePreviewCard } from './FilePreviewCard'
+import { SavedFilesNotice } from './SavedFilesNotice'
+import { SpreadsheetCard } from './SpreadsheetCard'
+import { StoreListCard } from './StoreListCard'
 
+/** Só o envio dos três arquivos. O resultado da leitura e as correções ficam em Corrigir → Conferência. */
 export function UploadScreen() {
-  const fidelidade = useUploadStore((state) => state.fidelidade)
-  const limite = useUploadStore((state) => state.limite)
-  const loadFile = useUploadStore((state) => state.loadFile)
-
-  const storeDirectory = useStoreDirectoryStore()
-  const overrides = useStoreOverridesStore((state) => state.overrides)
-
-  const { qualityReport, storeAssignments } = useAnalysisData()
-
-  const storeAssignmentProblems = useMemo(() => {
-    if (storeAssignments.length === 0) return []
-    const withOverrides = applyStoreOverrides(storeAssignments, overrides)
-    return findStoreAssignmentProblems(withOverrides, storeDirectory.entries)
-  }, [storeAssignments, overrides, storeDirectory.entries])
-
-  const availableTabelas = useMemo(
-    () =>
-      Array.from(new Set([...(fidelidade.result?.citiesDetected ?? []), ...(limite.result?.citiesDetected ?? [])])).sort(
-        (a, b) => a.localeCompare(b, 'pt-BR'),
-      ),
-    [fidelidade.result, limite.result],
+  return (
+    <div className="flex flex-col gap-6">
+      <StoreProblemsNotice />
+      <div className="grid items-start gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        <SpreadsheetCard source="fidelidade" />
+        <SpreadsheetCard source="limite" />
+        <StoreListCard />
+      </div>
+      <SavedFilesNotice />
+    </div>
   )
+}
+
+/** Uma loja na tabela errada muda o resultado da análise, então o envio não pode passar em silêncio. */
+function StoreProblemsNotice() {
+  const isAnalysisReady = useUploadStore(
+    (state) => state.fidelidade.status === 'pronto' && state.limite.status === 'pronto',
+  )
+  const setActiveSection = useNavigationStore((state) => state.setActiveSection)
+  const { length: count } = useStoreAssignmentProblems()
+
+  if (!isAnalysisReady || count === 0) return null
 
   return (
-    <div className="flex w-full flex-col gap-6 text-left">
-      <div className="grid gap-6 sm:grid-cols-2">
-        <FileDropZone
-          label={SOURCE_FILE_LABEL.fidelidade}
-          description="Desconto praticado/inicial. Pode selecionar mais de um arquivo (ex.: lojas de fora + Maringá)."
-          status={fidelidade.status}
-          fileNames={fidelidade.fileNames}
-          multiple
-          onFilesSelected={(files) => loadFile('fidelidade', files)}
-        />
-        <FileDropZone
-          label={SOURCE_FILE_LABEL.limite}
-          description="Desconto máximo permitido. Pode selecionar mais de um arquivo (ex.: lojas de fora + Maringá)."
-          status={limite.status}
-          fileNames={limite.fileNames}
-          multiple
-          onFilesSelected={(files) => loadFile('limite', files)}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FilePreviewCard title={SOURCE_FILE_LABEL.fidelidade} slot={fidelidade} />
-        <FilePreviewCard title={SOURCE_FILE_LABEL.limite} slot={limite} />
-      </div>
-
-      {storeDirectory.entries.length === 0 ? (
-        <p className="rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-600">
-          Nenhuma lista de lojas configurada — configure em{' '}
-          <span className="font-medium">Configurações</span> para validar se alguma loja está na
-          tabela de desconto errada.
-        </p>
-      ) : (
-        <StoreAssignmentAlert problems={storeAssignmentProblems} availableTabelas={availableTabelas} />
-      )}
-
-      {qualityReport && <QualitySummary report={qualityReport} />}
-    </div>
+    <p className="text-sm text-danger">
+      <span aria-hidden="true">⚠ </span>
+      {count === 1
+        ? '1 loja está com a tabela de desconto incorreta.'
+        : `${count} lojas estão com a tabela de desconto incorreta.`}{' '}
+      <button type="button" onClick={() => setActiveSection('conferencia')} className="link">
+        Conferir e corrigir
+      </button>
+    </p>
   )
 }

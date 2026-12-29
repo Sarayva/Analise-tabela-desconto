@@ -1,47 +1,77 @@
-import { useEffect, useMemo, useState } from 'react'
-import { resolveAdjustedValues, adjustmentKey } from '../../domain/resolveAdjustedValues'
+import { useMemo, useState } from 'react'
+import { needsCorrection, resolveCorrectionStatus } from '../../domain/correctionProgress'
+import { adjustmentKey } from '../../domain/resolveAdjustedValues'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
-import type { DiscountRecord, GapSituation } from '../../domain/types'
+import type { DiscountRecord } from '../../domain/types'
 import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
-import { formatCount, formatPercentage, formatPoints } from './format'
+import { useFilterStore } from '../../state/useFilterStore'
+import { DetailedRecordRow } from './DetailedRecordRow'
+import { formatCount } from './format'
 import { normalizeSearchText } from './normalizeSearchText'
 import { SortableTableHeader } from './SortableTableHeader'
-import { TrendIndicator } from './TrendIndicator'
 import { useSortableRows } from './useSortableRows'
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200]
 
-const SITUATION_LABEL: Record<GapSituation | 'sem_par', string> = {
-  inconsistencia: 'Inconsistência',
-  sem_espaco_adicional: 'Sem espaço adicional',
-  regular: 'Regular',
-  sem_par: 'Sem par',
-}
-
 interface DetailedRecordsTableProps {
+  /** Registros que passaram por todos os filtros da tela. */
   records: DiscountRecord[]
+  /** Os mesmos filtros, menos o de situação: onde procurar o que ainda falta corrigir. */
+  recordsInScope: DiscountRecord[]
 }
 
-export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
+export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecordsTableProps) {
   const [searchText, setSearchText] = useState('')
   const [pageIndex, setPageIndex] = useState(0)
   const [pageSize, setPageSize] = useState(50)
 
   const adjustments = useAdjustmentsStore((state) => state.adjustments)
-  const setFidelityAdjustment = useAdjustmentsStore((state) => state.setFidelityAdjustment)
-  const setLimitAdjustment = useAdjustmentsStore((state) => state.setLimitAdjustment)
-  const clearAdjustment = useAdjustmentsStore((state) => state.clearAdjustment)
+  const setSituation = useFilterStore((state) => state.setSituation)
+
+  // As chaves são fixadas no clique: a linha não some no meio da digitação
+  // assim que o valor parcial já resolve a inconsistência.
+  const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string> | null>(null)
+
+  const currentPendingKeys = useMemo(() => {
+    const keys = new Set<string>()
+    for (const record of recordsInScope) {
+      const key = adjustmentKey(record.city, record.categoryCode)
+      if (needsCorrection(resolveCorrectionStatus(record, adjustments[key]))) keys.add(key)
+    }
+    return keys
+  }, [recordsInScope, adjustments])
+
+  // Outro recorte de dados sempre começa da primeira página.
+  const [previousRecords, setPreviousRecords] = useState(records)
+  if (records !== previousRecords) {
+    setPreviousRecords(records)
+    setPageIndex(0)
+  }
+
+  function showOnlyPending() {
+    setPendingKeys(currentPendingKeys)
+    // Inconsistência criada por ajuste vem "Regular" ou "Sem par" da planilha: o filtro de situação a esconderia.
+    setSituation(null)
+    setPageIndex(0)
+  }
+
+  function showAll() {
+    setPendingKeys(null)
+    setPageIndex(0)
+  }
 
   const searched = useMemo(() => {
     const needle = normalizeSearchText(searchText.trim())
-    if (needle === '') return records
-    return records.filter(
-      (record) =>
+    return records.filter((record) => {
+      if (pendingKeys && !pendingKeys.has(adjustmentKey(record.city, record.categoryCode))) return false
+      return (
+        needle === '' ||
         normalizeSearchText(tabelaDisplayLabel(record.city)).includes(needle) ||
         normalizeSearchText(record.categoryDescription).includes(needle) ||
-        String(record.categoryCode).includes(needle),
-    )
-  }, [records, searchText])
+        String(record.categoryCode).includes(needle)
+      )
+    })
+  }, [records, searchText, pendingKeys])
 
   const { sorted, sortKey, direction, toggleSort } = useSortableRows<DiscountRecord, keyof DiscountRecord>(
     searched,
@@ -49,45 +79,80 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
     'asc',
   )
 
-  useEffect(() => {
-    setPageIndex(0)
-  }, [records, searchText])
+  // Em "só o que falta", as criadas por ajuste vêm primeiro: o GAP da planilha
+  // delas é bom, e a ordenação as jogaria para as últimas páginas.
+  const ordered = useMemo(() => {
+    if (pendingKeys === null) return sorted
+    const isOriginal = (record: DiscountRecord) => Number(record.situation === 'inconsistencia')
+    return [...sorted].sort((a, b) => isOriginal(a) - isOriginal(b))
+  }, [sorted, pendingKeys])
 
   const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize))
   const currentPageIndex = Math.min(pageIndex, pageCount - 1)
-  const pageRows = sorted.slice(currentPageIndex * pageSize, currentPageIndex * pageSize + pageSize)
+  const pageRows = ordered.slice(currentPageIndex * pageSize, currentPageIndex * pageSize + pageSize)
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
-      <h2 className="text-base font-semibold text-slate-800">Tabela detalhada</h2>
-      <p className="text-xs text-slate-500">
-        Todos os registros do filtro atual. Ordenado por GAP (mais problemático primeiro) por padrão — clique numa
-        coluna para mudar. Use "Fidelidade ajustada"/"Limite ajustado" pra corrigir uma inconsistência — fica salvo
-        neste navegador e entra na exportação da tabela completa (veja acima, nas cidades com inconsistência).
+    <div className="rounded-lg border border-line bg-surface p-5">
+      <h3 className="text-lg font-semibold tracking-tight text-ink">Tabela detalhada</h3>
+      <p className="mt-1 text-sm text-muted">
+        Digite o novo valor ao lado do atual para corrigir. Os ajustes ficam salvos neste navegador e não alteram as
+        planilhas enviadas.
       </p>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         <input
           type="search"
           value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
+          onChange={(event) => {
+            setSearchText(event.target.value)
+            setPageIndex(0)
+          }}
+          aria-label="Buscar por cidade, categoria ou código"
           placeholder="Buscar por cidade, categoria ou código..."
-          className="w-full max-w-xs rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
+          className="w-full max-w-xs rounded-md border border-line-strong px-3 py-1.5 text-sm text-ink-2"
         />
-        <span className="text-xs text-slate-500">{formatCount(sorted.length)} registros encontrados</span>
+        {pendingKeys !== null ? (
+          <button
+            type="button"
+            onClick={showAll}
+            className="rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-subtle"
+          >
+            Mostrar todos os registros
+          </button>
+        ) : (
+          currentPendingKeys.size > 0 && (
+            <button
+              type="button"
+              onClick={showOnlyPending}
+              className="rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-subtle"
+            >
+              Mostrar só o que falta corrigir ({formatCount(currentPendingKeys.size)})
+            </button>
+          )
+        )}
+        <span className="ml-auto text-xs text-muted">
+          {formatCount(sorted.length)} {sorted.length === 1 ? 'registro' : 'registros'}
+        </span>
       </div>
 
-      <div className="mt-3 overflow-x-auto rounded-md border border-slate-100">
-        <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-          <thead className="bg-slate-50">
+      <div className="mt-4 overflow-x-auto border-y border-line">
+        <table className="min-w-full divide-y divide-line text-left text-sm max-[1360px]:[&_th]:px-1.5 [&_th:first-child]:border-l-4 [&_th:first-child]:border-l-transparent [&_th:first-child]:pl-2">
+          <thead className="bg-subtle">
             <tr>
-              <SortableTableHeader label="Cidade" columnKey="city" sortKey={sortKey} direction={direction} onSort={toggleSort} />
+              <SortableTableHeader
+                label="Cidade"
+                columnKey="city"
+                sortKey={sortKey}
+                direction={direction}
+                onSort={toggleSort}
+              />
               <SortableTableHeader
                 label="Código"
                 columnKey="categoryCode"
                 sortKey={sortKey}
                 direction={direction}
                 onSort={toggleSort}
+                align="right"
               />
               <SortableTableHeader
                 label="Categoria"
@@ -97,20 +162,29 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
                 onSort={toggleSort}
               />
               <SortableTableHeader
-                label="Desconto Fidelidade"
+                label="Fidelidade"
                 columnKey="fidelityPercentage"
                 sortKey={sortKey}
                 direction={direction}
                 onSort={toggleSort}
+                align="right"
               />
               <SortableTableHeader
-                label="Desconto Limite"
+                label="Limite"
                 columnKey="limitPercentage"
                 sortKey={sortKey}
                 direction={direction}
                 onSort={toggleSort}
+                align="right"
               />
-              <SortableTableHeader label="GAP" columnKey="gap" sortKey={sortKey} direction={direction} onSort={toggleSort} />
+              <SortableTableHeader
+                label="GAP"
+                columnKey="gap"
+                sortKey={sortKey}
+                direction={direction}
+                onSort={toggleSort}
+                align="right"
+              />
               <SortableTableHeader
                 label="Situação"
                 columnKey="situation"
@@ -118,113 +192,28 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
                 direction={direction}
                 onSort={toggleSort}
               />
-              <th className="whitespace-nowrap border-l border-slate-200 px-3 py-2 font-medium text-slate-600">
-                Fidelidade ajustada
-              </th>
-              <th className="whitespace-nowrap px-3 py-2 font-medium text-slate-600">Limite ajustado</th>
-              <th className="whitespace-nowrap px-3 py-2 font-medium text-slate-600">GAP ajustado</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={10} className="px-3 py-6 text-center text-sm text-slate-500">
-                  Nenhum registro encontrado para a busca "{searchText}".
+                <td colSpan={7} className="px-3 py-6 text-center text-sm text-muted">
+                  {searchText.trim() === ''
+                    ? 'Nenhum registro a corrigir com os filtros atuais.'
+                    : `Nenhum registro encontrado para a busca "${searchText}".`}
                 </td>
               </tr>
             ) : (
               pageRows.map((record) => {
                 const key = adjustmentKey(record.city, record.categoryCode)
-                const adjustment = adjustments[key]
-                const adjusted = resolveAdjustedValues(record, adjustment)
-                const hasAdjustment = adjustment !== undefined && (adjustment.fidelity !== null || adjustment.limit !== null)
-
-                return (
-                  <tr
-                    key={key}
-                    className={record.situation === 'inconsistencia' ? 'bg-red-50' : undefined}
-                  >
-                    <td className="whitespace-nowrap px-3 py-2.5 text-slate-700">{tabelaDisplayLabel(record.city)}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-slate-500">{record.categoryCode}</td>
-                    <td className="px-3 py-2.5 text-slate-700">{record.categoryDescription}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-slate-700">
-                      {formatPercentage(record.fidelityPercentage)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-slate-700">
-                      {formatPercentage(record.limitPercentage)}
-                    </td>
-                    <td
-                      className={`whitespace-nowrap px-3 py-2.5 ${record.situation === 'inconsistencia' ? 'font-medium text-red-700' : 'text-slate-700'}`}
-                    >
-                      {formatPoints(record.gap)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-slate-700">{SITUATION_LABEL[record.situation]}</td>
-                    <td className="border-l border-slate-100 px-2 py-1.5">
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={adjustment?.fidelity ?? ''}
-                          placeholder={formatPercentage(record.fidelityPercentage)}
-                          onChange={(event) =>
-                            setFidelityAdjustment(
-                              record.city,
-                              record.categoryCode,
-                              event.target.value === '' ? null : Number(event.target.value),
-                            )
-                          }
-                          className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm text-slate-700"
-                        />
-                        <TrendIndicator before={record.fidelityPercentage} after={adjusted.fidelity} />
-                      </div>
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={adjustment?.limit ?? ''}
-                          placeholder={formatPercentage(record.limitPercentage)}
-                          onChange={(event) =>
-                            setLimitAdjustment(
-                              record.city,
-                              record.categoryCode,
-                              event.target.value === '' ? null : Number(event.target.value),
-                            )
-                          }
-                          className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm text-slate-700"
-                        />
-                        <TrendIndicator before={record.limitPercentage} after={adjusted.limit} />
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`font-medium ${adjusted.gap !== null && adjusted.gap < 0 ? 'text-red-700' : 'text-slate-700'}`}
-                        >
-                          {formatPoints(adjusted.gap)}
-                        </span>
-                        <TrendIndicator before={record.gap} after={adjusted.gap} />
-                        {hasAdjustment && (
-                          <button
-                            type="button"
-                            onClick={() => clearAdjustment(record.city, record.categoryCode)}
-                            className="text-xs text-blue-600 hover:underline"
-                          >
-                            Desfazer
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )
+                return <DetailedRecordRow key={key} record={record} adjustment={adjustments[key]} />
               })
             )}
           </tbody>
         </table>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
         <label className="flex items-center gap-2">
           Linhas por página
           <select
@@ -233,7 +222,7 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
               setPageSize(Number(event.target.value))
               setPageIndex(0)
             }}
-            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-700"
+            className="rounded-md border border-line-strong bg-surface px-2 py-1 text-ink-2"
           >
             {PAGE_SIZE_OPTIONS.map((size) => (
               <option key={size} value={size}>
@@ -248,7 +237,7 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
             type="button"
             disabled={currentPageIndex === 0}
             onClick={() => setPageIndex((page) => Math.max(0, page - 1))}
-            className="rounded-md border border-slate-300 px-2 py-1 disabled:opacity-40"
+            className="rounded-md border border-line-strong px-2 py-1 disabled:opacity-40"
           >
             Anterior
           </button>
@@ -259,7 +248,7 @@ export function DetailedRecordsTable({ records }: DetailedRecordsTableProps) {
             type="button"
             disabled={currentPageIndex >= pageCount - 1}
             onClick={() => setPageIndex((page) => Math.min(pageCount - 1, page + 1))}
-            className="rounded-md border border-slate-300 px-2 py-1 disabled:opacity-40"
+            className="rounded-md border border-line-strong px-2 py-1 disabled:opacity-40"
           >
             Próxima
           </button>

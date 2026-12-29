@@ -29,13 +29,13 @@ export function ExportButton({ records, cities, categories }: ExportButtonProps)
         type="button"
         onClick={handleClick}
         disabled={status === 'exportando'}
-        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+        className="rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-subtle disabled:opacity-60"
         title="Baixa um Excel com o recorte atual: dados filtrados, ranking de cidades, ranking de categorias e inconsistências, cada um em sua própria aba."
       >
         {status === 'exportando' ? 'Gerando arquivo...' : 'Exportar para Excel'}
       </button>
       {status === 'erro' && (
-        <p className="text-xs text-red-600">Não foi possível gerar o arquivo. Tente novamente.</p>
+        <p className="text-xs text-danger">Não foi possível gerar o arquivo. Tente novamente.</p>
       )}
     </div>
   )

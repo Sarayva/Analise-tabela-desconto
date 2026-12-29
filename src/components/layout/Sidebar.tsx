@@ -1,38 +1,58 @@
-import { APP_SECTIONS, useNavigationStore } from '../../state/useNavigationStore'
+import logo from '../../assets/logo-para-fundo-escuro.png'
+import { APP_SCREENS, findScreenOfSection, useNavigationStore } from '../../state/useNavigationStore'
+import { useThemeStore } from '../../state/useThemeStore'
+import { ScreenIcon } from './ScreenIcon'
 
 export function Sidebar() {
   const activeSection = useNavigationStore((state) => state.activeSection)
   const setActiveSection = useNavigationStore((state) => state.setActiveSection)
+  const theme = useThemeStore((state) => state.theme)
+  const toggleTheme = useThemeStore((state) => state.toggleTheme)
+  const activeScreen = findScreenOfSection(activeSection)
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
-      <div className="border-b border-slate-200 px-5 py-5">
-        <h1 className="text-base font-semibold text-slate-900">Analisador de Descontos</h1>
-        <p className="mt-1 text-xs text-slate-500">Fidelidade × Limite por cidade e categoria</p>
+    <aside className="on-dark flex w-60 shrink-0 flex-col border-r border-white/10 bg-sidebar">
+      <div className="px-5 pt-5 pb-7">
+        {/* O PNG é quadrado com cerca de metade de margem vazia: recorta pelo centro. */}
+        <img src={logo} alt="Farmácias São Paulo" className="-ml-2 aspect-[2100/1250] h-20 object-cover" />
+        <h1 className="mt-3 text-sm font-medium text-on-dark-2">Analisador de Descontos</h1>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
-        {APP_SECTIONS.map((section) => {
-          const isActive = section.id === activeSection
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3" aria-label="Menu principal">
+        {APP_SCREENS.map((screen) => {
+          const isActive = screen.id === activeScreen.id
           return (
             <button
-              key={section.id}
+              key={screen.id}
               type="button"
-              onClick={() => setActiveSection(section.id)}
-              className={`rounded-md px-3 py-2 text-left text-sm transition-colors ${
-                isActive ? 'bg-slate-800 text-white' : 'text-slate-700 hover:bg-slate-100'
+              onClick={() => setActiveSection(screen.sections[0].id)}
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative flex items-start gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                isActive ? 'bg-white/10' : 'hover:bg-white/5'
               }`}
             >
-              <span className="block font-medium">{section.label}</span>
-              <span className={`block text-xs ${isActive ? 'text-slate-300' : 'text-slate-400'}`}>
-                {section.description}
+              {isActive && <span className="absolute inset-y-2 left-0 w-1 rounded-r bg-brand" aria-hidden="true" />}
+              <ScreenIcon
+                screen={screen.id}
+                className={`mt-px size-5 shrink-0 ${isActive ? 'text-brand' : 'text-on-dark-2'}`}
+              />
+              <span>
+                <span className={`block text-sm text-on-dark ${isActive ? 'font-semibold' : 'font-medium'}`}>
+                  {screen.label}
+                </span>
+                <span className="block text-xs text-on-dark-2">{screen.description}</span>
               </span>
             </button>
           )
         })}
       </nav>
 
-      <div className="border-t border-slate-200 px-5 py-3 text-xs text-slate-400">v{__APP_VERSION__}</div>
+      <div className="flex items-center justify-between px-5 py-4 text-xs text-on-dark-2">
+        <button type="button" onClick={toggleTheme} className="hover:text-on-dark hover:underline">
+          {theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+        </button>
+        <span>v{__APP_VERSION__}</span>
+      </div>
     </aside>
   )
 }

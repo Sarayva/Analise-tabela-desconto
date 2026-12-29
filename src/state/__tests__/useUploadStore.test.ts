@@ -42,7 +42,7 @@ describe('useUploadStore', () => {
     reopenPage()
   })
 
-  it('recupera as planilhas salvas com a data do envio original e abre na Visão geral', async () => {
+  it('recupera as planilhas salvas com a data do envio original e abre no Resumo', async () => {
     await store().loadFile('fidelidade', [fidelityFile()])
     await store().loadFile('limite', [limitFile()])
     const { uploadedAt } = store().fidelidade
@@ -55,7 +55,7 @@ describe('useUploadStore', () => {
     expect(store().fidelidade.result?.entries[0].percentage).toBe(17)
     expect(store().limite.status).toBe('pronto')
     expect(store().isRestoring).toBe(false)
-    expect(useNavigationStore.getState().activeSection).toBe('visao-geral')
+    expect(useNavigationStore.getState().activeSection).toBe('resumo')
   })
 
   it('continua na tela de envio quando só uma das planilhas está salva', async () => {

@@ -1,76 +1,94 @@
 import type { GapSituation } from '../../domain/types'
 import type { GapDistributionSummary } from '../../domain/summarizeGapDistribution'
+import { formatCount, formatPercentage, formatPoints } from './format'
 
-const SITUATIONS: GapSituation[] = ['inconsistencia', 'sem_espaco_adicional', 'regular']
+const SITUATIONS: { id: GapSituation; label: string; description: string; fill: string; textOnFill: string }[] = [
+  {
+    id: 'inconsistencia',
+    label: 'Inconsistência',
+    description: 'Limite menor que a Fidelidade',
+    fill: 'bg-status-critical',
+    textOnFill: 'text-white',
+  },
+  {
+    id: 'sem_espaco_adicional',
+    label: 'Sem espaço adicional',
+    description: 'Limite igual à Fidelidade',
+    fill: 'bg-status-warning',
+    textOnFill: 'text-black',
+  },
+  {
+    id: 'regular',
+    label: 'Regular',
+    description: 'Ainda há espaço para negociar',
+    fill: 'bg-status-good',
+    textOnFill: 'text-black',
+  },
+]
 
-const SITUATION_LABEL: Record<GapSituation, string> = {
-  inconsistencia: 'Inconsistência',
-  sem_espaco_adicional: 'Sem espaço adicional',
-  regular: 'Regular',
-}
-
-const SITUATION_DESCRIPTION: Record<GapSituation, string> = {
-  inconsistencia: 'O desconto Limite é menor que o desconto Fidelidade praticado.',
-  sem_espaco_adicional: 'O desconto Limite é igual ao desconto Fidelidade — não há espaço para negociar mais.',
-  regular: 'O desconto Limite é maior que o desconto Fidelidade — há espaço de negociação.',
-}
-
-const SITUATION_COLOR: Record<GapSituation, string> = {
-  inconsistencia: 'border-red-200 bg-red-50 text-red-700',
-  sem_espaco_adicional: 'border-amber-200 bg-amber-50 text-amber-700',
-  regular: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-}
+/** Abaixo disto a parcela não cabe escrita dentro do segmento; ela continua na legenda. */
+const MIN_PERCENTAGE_FOR_INLINE_LABEL = 14
 
 interface GapSummaryPreviewProps {
   summary: GapDistributionSummary
 }
 
-/** Distribuição das combinações por situação (Inconsistência / Sem espaço adicional / Regular) e estatísticas do GAP. */
+/** Como as combinações se dividem entre as três situações, e as estatísticas do GAP. */
 export function GapSummaryPreview({ summary }: GapSummaryPreviewProps) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
-      <h2 className="text-base font-semibold text-slate-800">
-        GAP de desconto{' '}
-        <span
-          className="cursor-help text-xs font-normal text-slate-400"
-          title="Diferença entre o desconto Limite e o desconto Fidelidade (Limite - Fidelidade)."
-        >
-          (o que é isso?)
-        </span>
-      </h2>
-      <p className="text-xs text-slate-500">
-        Calculado para as {summary.totalWithGap} combinações Cidade + Categoria presentes nos dois arquivos.
+    <section className="rounded-lg border border-line bg-surface p-5">
+      <h3 className="text-lg font-semibold tracking-tight text-ink">Situação dos descontos</h3>
+      <p className="mt-1 text-sm text-muted">
+        {formatCount(summary.totalWithGap)} combinações presentes nos dois arquivos
       </p>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        {SITUATIONS.map((situation) => (
-          <div
-            key={situation}
-            className={`rounded-md border p-3 ${SITUATION_COLOR[situation]}`}
-            title={SITUATION_DESCRIPTION[situation]}
-          >
-            <p className="text-xs font-medium">{SITUATION_LABEL[situation]}</p>
-            <p className="text-xl font-semibold">{summary.bySituation[situation].count}</p>
-            <p className="text-xs">{summary.bySituation[situation].percentage.toFixed(1)}%</p>
-          </div>
-        ))}
+      <div className="mt-4 flex h-7 gap-0.5" aria-hidden="true">
+        {SITUATIONS.map(({ id, label, fill, textOnFill }) => {
+          const { count, percentage } = summary.bySituation[id]
+          if (count === 0) return null
+          return (
+            <div
+              key={id}
+              className={`flex items-center rounded px-2 text-xs font-medium ${fill} ${textOnFill}`}
+              style={{ flex: `${percentage} 0 0`, minWidth: 4, paddingInline: percentage < MIN_PERCENTAGE_FOR_INLINE_LABEL ? 0 : undefined }}
+              title={`${label}: ${formatCount(count)} (${formatPercentage(percentage)})`}
+            >
+              {percentage >= MIN_PERCENTAGE_FOR_INLINE_LABEL && formatPercentage(percentage, 0)}
+            </div>
+          )
+        })}
       </div>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        <Stat label="Maior GAP" value={summary.maxGap} />
+      <ul className="mt-4 flex flex-col gap-3">
+        {SITUATIONS.map(({ id, label, description, fill }) => (
+          <li key={id} className="flex items-start gap-2 text-sm">
+            <span className={`mt-1 size-3 shrink-0 rounded-sm ${fill}`} aria-hidden="true" />
+            <span className="flex-1">
+              <span className="block font-medium text-ink">{label}</span>
+              <span className="block text-xs text-muted">{description}</span>
+            </span>
+            <span className="text-right tabular-nums">
+              <span className="block font-semibold text-ink">{formatCount(summary.bySituation[id].count)}</span>
+              <span className="block text-xs text-muted">{formatPercentage(summary.bySituation[id].percentage)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4">
         <Stat label="Menor GAP" value={summary.minGap} />
-        <Stat label="GAP médio" value={summary.averageGap} />
-        <Stat label="Mediana do GAP" value={summary.medianGap} />
+        <Stat label="Mediana" value={summary.medianGap} />
+        <Stat label="Maior GAP" value={summary.maxGap} />
       </dl>
-    </div>
+    </section>
   )
 }
 
 function Stat({ label, value }: { label: string; value: number | null }) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="text-sm font-semibold text-slate-800">{value === null ? '—' : `${value.toFixed(1)} p.p.`}</dd>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm font-semibold text-ink">{formatPoints(value)}</dd>
     </div>
   )
 }

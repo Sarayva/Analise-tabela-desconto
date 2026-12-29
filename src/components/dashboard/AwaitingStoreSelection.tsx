@@ -11,9 +11,9 @@ interface AwaitingStoreSelectionProps {
  */
 export function AwaitingStoreSelection({ realCity }: AwaitingStoreSelectionProps) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-8 text-center">
-      <p className="text-sm font-medium text-slate-700">{realCity} tem lojas em mais de uma tabela de desconto.</p>
-      <p className="mt-1 text-xs text-slate-500">
+    <div className="rounded-lg border border-line bg-surface p-8 text-center">
+      <p className="text-sm font-medium text-ink-2">{realCity} tem lojas em mais de uma tabela de desconto.</p>
+      <p className="mt-1 text-xs text-muted">
         Escolha uma loja no filtro "Loja" acima para ver os dados dela — misturar tabelas diferentes numa
         média só seria enganoso.
       </p>

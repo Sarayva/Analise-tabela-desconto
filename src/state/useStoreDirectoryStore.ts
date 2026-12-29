@@ -19,8 +19,8 @@ interface StoreDirectoryState {
 /**
  * A lista oficial de lojas (código/nome/cidade) é a base de referência da
  * análise, não um arquivo de uma sessão de upload — fica salva no navegador
- * (localStorage) e só muda quando o usuário sobe um novo arquivo na tela de
- * Configurações (ex.: ao abrir uma loja nova). Subir um arquivo novo
+ * (localStorage) e só muda quando o usuário sobe um novo arquivo na tela
+ * Dados (ex.: ao abrir uma loja nova). Subir um arquivo novo
  * substitui a base inteira, não mescla. Um arquivo inválido não substitui
  * nada: a base anterior continua valendo e só o erro é registrado.
  */

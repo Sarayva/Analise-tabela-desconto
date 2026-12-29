@@ -4,6 +4,8 @@ interface SortableTableHeaderProps<K extends string> {
   sortKey: K
   direction: 'asc' | 'desc'
   onSort: (key: K) => void
+  /** Colunas numéricas ficam à direita, alinhadas com os valores. */
+  align?: 'left' | 'right'
 }
 
 export function SortableTableHeader<K extends string>({
@@ -12,14 +14,18 @@ export function SortableTableHeader<K extends string>({
   sortKey,
   direction,
   onSort,
+  align = 'left',
 }: SortableTableHeaderProps<K>) {
   const active = columnKey === sortKey
   return (
-    <th className="px-3 py-2 text-xs font-medium text-slate-600">
+    <th
+      className="px-3 py-2 text-xs font-medium text-ink-2"
+      aria-sort={active ? (direction === 'asc' ? 'ascending' : 'descending') : undefined}
+    >
       <button
         type="button"
         onClick={() => onSort(columnKey)}
-        className="flex items-center gap-1 whitespace-nowrap hover:text-slate-900"
+        className={`flex items-center gap-1 whitespace-nowrap hover:text-ink ${align === 'right' ? 'ml-auto' : ''}`}
       >
         {label}
         {active && <span aria-hidden="true">{direction === 'asc' ? '▲' : '▼'}</span>}

@@ -1,9 +1,140 @@
 @import 'tailwindcss';
 
+/* Servida pelo próprio site: abrir o painel não dispara requisição a terceiros. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/inter-latin-variavel.woff2') format('woff2');
+}
+
+/*
+ * Identidade da Farmácias São Paulo: o coral do símbolo e o preto do logo.
+ * O coral marca só identidade (menu, aba ativa, ação principal). Dentro dos
+ * dados, vermelho significa problema, então botões e links usam o preto.
+ */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  --canvas: #f6f4f3;
+  --surface: #ffffff;
+  --subtle: #f7f5f4;
+  --line: #e8e4e2;
+  --line-strong: #c9c3c1;
+  --ink: #1b1718;
+  --ink-2: #433d3e;
+  --muted: #655e5f;
+  --accent: #1b1718;
+  --accent-soft: #efebe9;
+  --accent-solid: #231d1e;
+  --accent-solid-hover: #453b3d;
+  --danger: #b3261e;
+  --danger-soft: #fdf0ef;
+  --danger-line: #f1c1be;
+  --warn: #8a4b00;
+  --warn-soft: #fff8e6;
+  --warn-line: #f2d58c;
+  --ok: #006c10;
+  --ok-soft: #ebf8ed;
+  --ok-line: #b3e0ba;
+  --bar: #5b5052;
+  --on-accent: #ffffff;
+  --hero: #231d1e;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #1c191a;
+  --surface: #272324;
+  --subtle: #312c2d;
+  --line: #3b3536;
+  --line-strong: #5e5557;
+  --ink: #ffffff;
+  --ink-2: #dedede;
+  --muted: #b4b4b4;
+  --accent: #ffffff;
+  --accent-soft: #3d3637;
+  --accent-solid: #f3efee;
+  --accent-solid-hover: #d8d1cf;
+  --danger: #ff9a94;
+  --danger-soft: #442726;
+  --danger-line: #6e3633;
+  --warn: #fcd06b;
+  --warn-soft: #40351c;
+  --warn-line: #665224;
+  --ok: #7ed98a;
+  --ok-soft: #1f3a24;
+  --ok-line: #2f5c37;
+  --bar: #a89c9e;
+  --on-accent: #1b1718;
+  --hero: #352d2f;
+}
+
+@theme inline {
+  --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-line: var(--ok-line);
+  --color-bar: var(--bar);
+  --color-on-accent: var(--on-accent);
+
+  /* Marca: iguais nos dois temas. Sobre o coral, só o texto escuro tem contraste suficiente (5,8:1; o branco daria 3,3:1). */
+  --color-brand: #ff4a4a;
+  --color-brand-hover: #ff6d6d;
+  --color-on-brand: #1b1011;
+  --color-sidebar: #1b1617;
+  --color-hero: var(--hero);
+  --color-on-dark: #ffffff;
+  --color-on-dark-2: #c9c1c2;
+  --color-on-dark-line: #4d4345;
+
+  /* Preenchimentos de situação: iguais nos dois temas, sempre com rótulo ao lado. */
+  --color-status-good: #0aac23;
+  --color-status-warning: #fbb315;
+  --color-status-critical: #dc3c3d;
 }
 
 body {
   margin: 0;
+}
+
+/* Ação em texto: o sublinhado, e não uma cor, mostra que é clicável. */
+@utility link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Áreas escuras nos dois temas (menu e destaque do Resumo) precisam do contorno de foco claro. */
+.on-dark {
+  --accent: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

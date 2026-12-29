@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react'
 import type { DataQualityReport } from '../../validation/buildDataQualityReport'
+import { formatCount, formatPercentage } from '../dashboard/format'
 import { DetailTable } from './DetailTable'
 import { QualityCheckItem } from './QualityCheckItem'
 
@@ -6,126 +8,193 @@ interface QualitySummaryProps {
   report: DataQualityReport
 }
 
+interface QualityCheck {
+  id: string
+  count: number
+  okLabel: string
+  problemLabel: [singular: string, plural: string]
+  description?: string
+  details?: ReactNode
+}
+
 const OUTLIER_REASON_LABEL: Record<string, string> = {
   negativo: 'negativo',
   acima_de_100: 'acima de 100%',
 }
 
+/** O que foi cruzado entre as duas planilhas e o que merece conferência: problemas à vista, o que está certo recolhido. */
 export function QualitySummary({ report }: QualitySummaryProps) {
-  const totalSkippedRows = report.skippedRowsInFidelity + report.skippedRowsInLimit
-  const totalDuplicates = report.duplicatesInFidelity.length + report.duplicatesInLimit.length
+  const checks = buildChecks(report)
+  const problems = checks.filter((check) => check.count > 0)
+  const passed = checks.filter((check) => check.count === 0)
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
-      <h2 className="text-base font-semibold text-slate-800">Dados analisados</h2>
+    <section className="rounded-lg border border-line bg-surface p-5">
+      <h3 className="text-lg font-semibold tracking-tight text-ink">Conferência das planilhas</h3>
 
-      <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-3">
         <Kpi label="Cidades" value={report.totalCities} />
         <Kpi label="Categorias" value={report.totalCategories} />
-        <Kpi label="Combinações Cidade + Categoria" value={report.totalCombinations} />
+        <Kpi label="Combinações de cidade e categoria" value={report.totalCombinations} />
         <Kpi label="Com Fidelidade e Limite" value={report.matchedCombinations.length} />
       </dl>
 
-      <h3 className="mt-5 text-sm font-semibold text-slate-700">Qualidade dos dados</h3>
-      <div className="flex flex-col divide-y divide-slate-100 border-t border-slate-100">
-        <QualityCheckItem
-          ok={totalSkippedRows === 0}
-          okLabel="Nenhuma linha ignorada por campo obrigatório ausente"
-          problemLabel="linha(s) ignoradas por campo obrigatório ausente (código, categoria ou percentual)"
-          count={totalSkippedRows}
-          description="Contabilizado durante a leitura dos arquivos; os dados originais não foram alterados."
-        />
+      {problems.length > 0 && (
+        <ul className="mt-4 flex flex-col divide-y divide-line border-y border-line">
+          {problems.map((check) => (
+            <QualityCheckItem
+              key={check.id}
+              count={check.count}
+              problemLabel={check.problemLabel}
+              description={check.description}
+            >
+              {check.details}
+            </QualityCheckItem>
+          ))}
+        </ul>
+      )}
 
-        <QualityCheckItem
-          ok={totalDuplicates === 0}
-          okLabel="Nenhuma combinação Cidade + Categoria repetida dentro do mesmo arquivo"
-          problemLabel="combinação(ões) Cidade + Categoria repetida(s) dentro do mesmo arquivo"
-          count={totalDuplicates}
-        >
-          <DetailTable
-            items={[...report.duplicatesInFidelity, ...report.duplicatesInLimit]}
-            columns={[
-              { header: 'Cidade', render: (item) => item.city },
-              { header: 'Categoria', render: (item) => item.categoryDescription },
-              { header: 'Ocorrências', render: (item) => item.occurrences },
-            ]}
-          />
-        </QualityCheckItem>
-
-        <QualityCheckItem
-          ok={report.onlyInFidelity.length === 0}
-          okLabel="Nenhuma combinação presente apenas no arquivo Desconto Fidelidade"
-          problemLabel="combinação(ões) presente(s) apenas no arquivo Desconto Fidelidade (sem correspondente no Limite)"
-          count={report.onlyInFidelity.length}
-        >
-          <DetailTable
-            items={report.onlyInFidelity}
-            columns={[
-              { header: 'Cidade', render: (item) => item.city },
-              { header: 'Categoria', render: (item) => item.categoryDescription },
-              { header: 'Fidelidade', render: (item) => `${item.fidelityPercentage}%` },
-            ]}
-          />
-        </QualityCheckItem>
-
-        <QualityCheckItem
-          ok={report.onlyInLimit.length === 0}
-          okLabel="Nenhuma combinação presente apenas no arquivo Desconto Limite"
-          problemLabel="combinação(ões) presente(s) apenas no arquivo Desconto Limite (sem correspondente na Fidelidade)"
-          count={report.onlyInLimit.length}
-        >
-          <DetailTable
-            items={report.onlyInLimit}
-            columns={[
-              { header: 'Cidade', render: (item) => item.city },
-              { header: 'Categoria', render: (item) => item.categoryDescription },
-              { header: 'Limite', render: (item) => `${item.limitPercentage}%` },
-            ]}
-          />
-        </QualityCheckItem>
-
-        <QualityCheckItem
-          ok={report.percentageOutliers.length === 0}
-          okLabel="Nenhum percentual fora da faixa esperada (0 a 100%)"
-          problemLabel="percentual(is) fora da faixa esperada (negativo ou acima de 100%)"
-          count={report.percentageOutliers.length}
-        >
-          <DetailTable
-            items={report.percentageOutliers}
-            columns={[
-              { header: 'Cidade', render: (item) => item.city },
-              { header: 'Categoria', render: (item) => item.categoryDescription },
-              { header: 'Percentual', render: (item) => `${item.percentage}%` },
-              { header: 'Motivo', render: (item) => OUTLIER_REASON_LABEL[item.reason] },
-            ]}
-          />
-        </QualityCheckItem>
-
-        <QualityCheckItem
-          ok={report.cityNameVariants.length === 0}
-          okLabel="Nenhuma cidade com grafia divergente entre os dois arquivos"
-          problemLabel="possível(is) cidade(s) com grafia diferente entre os dois arquivos"
-          count={report.cityNameVariants.length}
-          description="Isso não é corrigido automaticamente — verifique se são a mesma cidade escrita de formas diferentes."
-        >
-          <DetailTable
-            items={report.cityNameVariants}
-            columns={[
-              { header: 'No arquivo Fidelidade', render: (item) => item.cityA },
-              { header: 'No arquivo Limite', render: (item) => item.cityB },
-            ]}
-          />
-        </QualityCheckItem>
-      </div>
-    </div>
+      {passed.length > 0 && (
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-medium text-ok">
+            ✓{' '}
+            {problems.length === 0
+              ? `Nenhum problema nas ${passed.length} verificações`
+              : passed.length === 1
+                ? '1 verificação sem problema'
+                : `${passed.length} verificações sem problema`}
+          </summary>
+          <ul className="mt-2 flex flex-col gap-1.5 text-sm text-ink-2">
+            {passed.map((check) => (
+              <li key={check.id}>
+                <span className="mr-2 text-ok" aria-hidden="true">
+                  ✓
+                </span>
+                {check.okLabel}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
   )
+}
+
+function buildChecks(report: DataQualityReport): QualityCheck[] {
+  const duplicates = [...report.duplicatesInFidelity, ...report.duplicatesInLimit]
+
+  return [
+    {
+      id: 'linhas-ignoradas',
+      count: report.skippedRowsInFidelity + report.skippedRowsInLimit,
+      okLabel: 'Nenhuma linha ignorada por falta de código, categoria ou percentual',
+      problemLabel: [
+        'linha ignorada por falta de código, categoria ou percentual',
+        'linhas ignoradas por falta de código, categoria ou percentual',
+      ],
+      description: 'Essas linhas não entram na análise. A planilha original não foi alterada.',
+    },
+    {
+      id: 'repetidas',
+      count: duplicates.length,
+      okLabel: 'Nenhuma combinação de cidade e categoria repetida na mesma planilha',
+      problemLabel: [
+        'combinação de cidade e categoria repetida na mesma planilha',
+        'combinações de cidade e categoria repetidas na mesma planilha',
+      ],
+      details: (
+        <DetailTable
+          items={duplicates}
+          columns={[
+            { header: 'Cidade', render: (item) => item.city },
+            { header: 'Categoria', render: (item) => item.categoryDescription },
+            { header: 'Ocorrências', render: (item) => item.occurrences },
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'so-na-fidelidade',
+      count: report.onlyInFidelity.length,
+      okLabel: 'Nenhuma combinação só na planilha de Fidelidade',
+      problemLabel: [
+        'combinação só na planilha de Fidelidade, sem Limite',
+        'combinações só na planilha de Fidelidade, sem Limite',
+      ],
+      details: (
+        <DetailTable
+          items={report.onlyInFidelity}
+          columns={[
+            { header: 'Cidade', render: (item) => item.city },
+            { header: 'Categoria', render: (item) => item.categoryDescription },
+            { header: 'Fidelidade', render: (item) => formatPercentage(item.fidelityPercentage) },
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'so-no-limite',
+      count: report.onlyInLimit.length,
+      okLabel: 'Nenhuma combinação só na planilha de Limite',
+      problemLabel: [
+        'combinação só na planilha de Limite, sem Fidelidade',
+        'combinações só na planilha de Limite, sem Fidelidade',
+      ],
+      details: (
+        <DetailTable
+          items={report.onlyInLimit}
+          columns={[
+            { header: 'Cidade', render: (item) => item.city },
+            { header: 'Categoria', render: (item) => item.categoryDescription },
+            { header: 'Limite', render: (item) => formatPercentage(item.limitPercentage) },
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'fora-da-faixa',
+      count: report.percentageOutliers.length,
+      okLabel: 'Nenhum percentual fora de 0% a 100%',
+      problemLabel: ['percentual fora de 0% a 100%', 'percentuais fora de 0% a 100%'],
+      details: (
+        <DetailTable
+          items={report.percentageOutliers}
+          columns={[
+            { header: 'Cidade', render: (item) => item.city },
+            { header: 'Categoria', render: (item) => item.categoryDescription },
+            { header: 'Percentual', render: (item) => formatPercentage(item.percentage) },
+            { header: 'Motivo', render: (item) => OUTLIER_REASON_LABEL[item.reason] },
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'grafia-das-cidades',
+      count: report.cityNameVariants.length,
+      okLabel: 'Nenhuma cidade escrita de forma diferente nas duas planilhas',
+      problemLabel: [
+        'cidade talvez escrita de forma diferente nas duas planilhas',
+        'cidades talvez escritas de forma diferente nas duas planilhas',
+      ],
+      description: 'O painel não corrige isso sozinho: confira se é a mesma cidade.',
+      details: (
+        <DetailTable
+          items={report.cityNameVariants}
+          columns={[
+            { header: 'Na Fidelidade', render: (item) => item.cityA },
+            { header: 'No Limite', render: (item) => item.cityB },
+          ]}
+        />
+      ),
+    },
+  ]
 }
 
 function Kpi({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="text-lg font-semibold text-slate-800">{value}</dd>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="text-lg font-semibold text-ink">{formatCount(value)}</dd>
     </div>
   )
 }

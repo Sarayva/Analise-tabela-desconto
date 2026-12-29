@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { analyzeMissingCategories } from '../../domain/analyzeMissingCategories'
 import type { CityCategoryMatrix } from '../../domain/buildCityCategoryMatrix'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
@@ -8,74 +8,113 @@ interface MissingCategoriesSummaryProps {
   matrix: CityCategoryMatrix
 }
 
-const VISIBLE_LIMIT = 10
+const INITIAL_LIMIT = 10
 
 export function MissingCategoriesSummary({ matrix }: MissingCategoriesSummaryProps) {
   const analysis = useMemo(() => analyzeMissingCategories(matrix), [matrix])
   const citiesWithMissing = analysis.byCity.filter((city) => city.missingCategories.length > 0)
 
+  if (citiesWithMissing.length === 0) {
+    return (
+      <section className="rounded-lg border border-line bg-surface p-5">
+        <h3 className="text-lg font-semibold tracking-tight text-ink">Nenhuma categoria ausente</h3>
+        <p className="mt-1 text-sm text-muted">Todas as cidades têm todas as categorias registradas.</p>
+      </section>
+    )
+  }
+
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
-      <h2 className="text-base font-semibold text-slate-800">Categorias ausentes por cidade</h2>
-      <p className="text-xs text-slate-500">
-        Uma categoria "ausente" não aparece em nenhum dos dois arquivos para aquela cidade. Isso não é
-        necessariamente um erro — pode ser uma lacuna a conferir ou uma escolha comercial da loja.
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-ink-2">
+        Uma categoria está ausente quando não aparece para a cidade em nenhum dos dois arquivos. Pode ser uma falha no
+        cadastro ou uma escolha comercial, então vale conferir.
       </p>
 
-      {citiesWithMissing.length === 0 ? (
-        <p className="mt-3 text-sm text-emerald-700">✓ Todas as cidades têm todas as categorias registradas.</p>
-      ) : (
-        <div className="mt-4 grid gap-6 sm:grid-cols-2">
-          <div>
-            <h3 className="text-sm font-medium text-slate-700">Cidades com mais categorias ausentes</h3>
-            <ul className="mt-2 flex flex-col text-sm">
-              {citiesWithMissing.slice(0, VISIBLE_LIMIT).map((city) => (
-                <li key={city.city} className="flex items-center justify-between border-b border-slate-100 py-1.5">
-                  <span className="text-slate-700">{tabelaDisplayLabel(city.city)}</span>
-                  <span className="font-medium text-slate-800">{formatCount(city.missingCategories.length)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-sm font-medium text-slate-700">Categorias ausentes em mais cidades</h3>
-            <ul className="mt-2 flex flex-col text-sm">
-              {analysis.categoriesWithAnyAbsence.slice(0, VISIBLE_LIMIT).map((category) => (
-                <li
-                  key={category.code}
-                  className="flex items-center justify-between gap-3 border-b border-slate-100 py-1.5"
-                >
-                  <span className="truncate text-slate-700" title={category.description}>
-                    {category.code} — {category.description}
-                  </span>
-                  <span className="shrink-0 font-medium text-slate-800">
-                    {formatCount(category.missingInCities.length)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <AbsenceList
+          title="Por cidade"
+          description="Clique para ver quais categorias faltam"
+          items={citiesWithMissing.map((city) => ({
+            key: city.city,
+            label: tabelaDisplayLabel(city.city),
+            details: city.missingCategories.map((category) => `${category.code} — ${category.description}`),
+          }))}
+        />
+        <AbsenceList
+          title="Por categoria"
+          description="Clique para ver em quais cidades falta"
+          items={analysis.categoriesWithAnyAbsence.map((category) => ({
+            key: String(category.code),
+            label: `${category.code} — ${category.description}`,
+            details: category.missingInCities.map(tabelaDisplayLabel),
+          }))}
+        />
+      </div>
 
       {analysis.exclusiveCategories.length > 0 && (
-        <div className="mt-6">
-          <h3 className="text-sm font-medium text-slate-700">Categorias exclusivas de uma única cidade</h3>
-          <ul className="mt-2 flex flex-col text-sm">
+        <section className="rounded-lg border border-line bg-surface p-5">
+          <h3 className="text-lg font-semibold tracking-tight text-ink">Categorias de uma única cidade</h3>
+          <ul className="mt-3 divide-y divide-line text-sm">
             {analysis.exclusiveCategories.map((category) => (
-              <li key={category.code} className="flex items-center justify-between border-b border-slate-100 py-1.5">
-                <span className="truncate text-slate-700" title={category.description}>
+              <li key={category.code} className="flex items-center justify-between gap-3 py-2">
+                <span className="text-ink-2">
                   {category.code} — {category.description}
                 </span>
-                <span className="shrink-0 font-medium text-slate-800">
-                  {tabelaDisplayLabel(category.presentInCities[0])}
-                </span>
+                <span className="shrink-0 font-medium text-ink">{tabelaDisplayLabel(category.presentInCities[0])}</span>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
     </div>
+  )
+}
+
+interface AbsenceItem {
+  key: string
+  label: string
+  details: string[]
+}
+
+/** Lista da maior ausência para a menor, cada item abrindo o que falta. */
+function AbsenceList({ title, description, items }: { title: string; description: string; items: AbsenceItem[] }) {
+  const [showAll, setShowAll] = useState(false)
+  const visibleItems = showAll ? items : items.slice(0, INITIAL_LIMIT)
+
+  return (
+    <section className="rounded-lg border border-line bg-surface p-5">
+      <h3 className="text-lg font-semibold tracking-tight text-ink">{title}</h3>
+      <p className="mt-1 text-sm text-muted">{description}</p>
+
+      <ul className="mt-3 divide-y divide-line text-sm">
+        {visibleItems.map((item) => (
+          <li key={item.key}>
+            <details>
+              <summary className="cursor-pointer py-2 text-ink-2 hover:text-ink">
+                {item.label}
+                <span className="float-right font-semibold text-ink tabular-nums">
+                  {formatCount(item.details.length)}
+                </span>
+              </summary>
+              <ul className="max-h-64 overflow-auto pb-3 pl-4 text-xs leading-relaxed text-muted">
+                {item.details.map((detail) => (
+                  <li key={detail}>{detail}</li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        ))}
+      </ul>
+
+      {items.length > INITIAL_LIMIT && (
+        <button
+          type="button"
+          onClick={() => setShowAll((current) => !current)}
+          className="mt-3 text-sm link"
+        >
+          {showAll ? `Mostrar só as ${INITIAL_LIMIT} primeiras` : `Mostrar todas (${formatCount(items.length)})`}
+        </button>
+      )}
+    </section>
   )
 }
