@@ -40,11 +40,11 @@ export const DetailedRecordRow = memo(function DetailedRecordRow({ record, adjus
 
   return (
     <tr className="hover:bg-subtle">
-      <td className={`border-l-4 py-1.5 pr-1.5 pl-2 whitespace-nowrap text-ink-2 min-[1360px]:pr-3 ${stripeClass}`}>
+      <td className={`border-l-4 py-1.5 pr-1.5 pl-2 text-ink-2 min-[1400px]:pr-3 min-[1400px]:whitespace-nowrap ${stripeClass}`}>
         {tabelaLabel}
       </td>
-      <td className="whitespace-nowrap px-1.5 py-1.5 min-[1360px]:px-3 text-right tabular-nums text-ink-2">{record.categoryCode}</td>
-      <td className="px-1.5 py-1.5 min-[1360px]:px-3 text-ink-2">{record.categoryDescription}</td>
+      <td className="whitespace-nowrap px-1.5 py-1.5 min-[1400px]:px-3 text-right tabular-nums text-ink-2">{record.categoryCode}</td>
+      <td className="px-1.5 py-1.5 wrap-anywhere min-[1400px]:px-3 text-ink-2">{record.categoryDescription}</td>
       <AdjustableCell
         original={record.fidelityPercentage}
         adjustedValue={adjustment?.fidelity ?? null}
@@ -57,16 +57,16 @@ export const DetailedRecordRow = memo(function DetailedRecordRow({ record, adjus
         inputLabel={`Novo Limite de ${rowName}`}
         onChange={(value) => setLimitAdjustment(record.city, record.categoryCode, value)}
       />
-      <td className="whitespace-nowrap px-1.5 py-1.5 min-[1360px]:px-3 text-right tabular-nums">
+      <td className="whitespace-nowrap px-1.5 py-1.5 min-[1400px]:px-3 text-right tabular-nums">
         {adjusted.gap !== record.gap && (
-          <span className="block text-xs text-ink-2 min-[1360px]:mr-1.5 min-[1360px]:inline min-[1360px]:text-sm">{formatPoints(record.gap)} →</span>
+          <span className="block text-xs text-ink-2 min-[1400px]:mr-1.5 min-[1400px]:inline min-[1400px]:text-sm">{formatPoints(record.gap)} →</span>
         )}
         <span className={needsCorrection(status) ? 'font-semibold text-danger' : 'font-medium text-ink'}>
           {formatPoints(adjusted.gap)}
         </span>
       </td>
-      <td className="whitespace-nowrap px-1.5 py-1.5 min-[1360px]:px-3">
-        <div className="flex flex-col items-start justify-between min-[1360px]:flex-row min-[1360px]:items-center min-[1360px]:gap-3">
+      <td className="px-1.5 py-1.5 min-[1400px]:px-3 min-[1400px]:whitespace-nowrap">
+        <div className="flex flex-col items-start justify-between min-[1400px]:flex-row min-[1400px]:items-center min-[1400px]:gap-3">
           <SituationLabel status={status} adjustedGap={adjusted.gap} hasAdjustment={hasAdjustment} />
           {hasAdjustment && (
             <button
@@ -95,7 +95,7 @@ function AdjustableCell({ original, adjustedValue, inputLabel, onChange }: Adjus
   const isOutOfRange = adjustedValue !== null && classifyPercentageOutlier(adjustedValue) !== null
 
   return (
-    <td className="px-1.5 py-1.5 min-[1360px]:px-3">
+    <td className="px-1.5 py-1.5 min-[1400px]:px-3">
       <div className="flex items-center justify-end gap-2">
         <span
           className={`whitespace-nowrap tabular-nums ${adjustedValue === null ? 'text-ink' : 'text-ink-2 line-through'}`}
@@ -110,7 +110,7 @@ function AdjustableCell({ original, adjustedValue, inputLabel, onChange }: Adjus
           aria-label={inputLabel}
           aria-invalid={isOutOfRange}
           onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))}
-          className={`w-16 rounded-md min-[1360px]:w-20 border bg-surface px-1 py-1 text-right min-[1360px]:px-2 text-sm text-ink ${
+          className={`w-16 rounded-md min-[1400px]:w-20 border bg-surface px-1 py-1 text-right min-[1400px]:px-2 text-sm text-ink ${
             isOutOfRange ? 'border-danger' : 'border-line-strong'
           }`}
         />

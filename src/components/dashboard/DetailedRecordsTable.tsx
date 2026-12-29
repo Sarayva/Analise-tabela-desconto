@@ -136,7 +136,7 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
       </div>
 
       <div className="mt-4 overflow-x-auto border-y border-line">
-        <table className="min-w-full divide-y divide-line text-left text-sm max-[1360px]:[&_th]:px-1.5 [&_th:first-child]:border-l-4 [&_th:first-child]:border-l-transparent [&_th:first-child]:pl-2">
+        <table className="min-w-full divide-y divide-line text-left text-sm max-[1400px]:[&_th]:px-1.5 [&_th:first-child]:border-l-4 [&_th:first-child]:border-l-transparent [&_th:first-child]:pl-2">
           <thead className="bg-subtle">
             <tr>
               <SortableTableHeader
