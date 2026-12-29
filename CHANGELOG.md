@@ -6,37 +6,65 @@ o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [2.0.0] - 2026-12-29
 
-Interface refeita. As regras de cálculo do GAP e o formato dos arquivos não
-mudaram, e a lista de lojas e os ajustes já salvos no navegador continuam
-valendo.
+Interface refeita e formato de arquivo novo. As regras de cálculo do GAP não
+mudaram, e os ajustes já salvos no navegador continuam valendo.
+
+**Os arquivos antigos não são mais aceitos.** O painel recebe uma planilha só,
+com as abas FIDELIDADE, LIMITE e LOJAS (ver "Formato da planilha" no README).
 
 ### Adicionado
-- As planilhas enviadas ficam salvas no navegador e voltam na próxima visita.
-  "Limpar planilhas" apaga a cópia salva.
+- A planilha enviada fica salva no navegador e volta na próxima visita. "Limpar
+  planilha" apaga a cópia salva.
+- Corrigir: "Exportar planilha corrigida" devolve a planilha inteira no mesmo
+  formato, com os ajustes no lugar dos valores antigos. Cores, larguras e
+  fórmulas são mantidas.
+- Conferência: aponta loja com código que não leva a nenhuma tabela, tabela só em
+  uma das abas, nome diferente entre as abas e "% Desc. máx." menor que o padrão.
+- Os ajustes que a planilha enviada já traz são descartados, para não valerem por
+  cima de uma mudança futura.
 - Corrigir: contador de inconsistências corrigidas, aviso quando um ajuste cria
   uma inconsistência nova ou sai da faixa de 0% a 100%, e botão para mostrar só
   o que falta corrigir.
 - Corrigir: a tabela de qualquer cidade pode ser exportada, não só as que têm
   inconsistência.
+- Corrigir: aviso de quantas categorias não estão em todas as tabelas, com atalho
+  para a aba Categorias ausentes.
+- Categorias ausentes: painel para preencher a Fidelidade e o Limite que faltam,
+  com o que as outras tabelas praticam ao lado. Os mesmos valores podem ir para
+  todas as tabelas em que falta a categoria, e a planilha exportada sai com ela.
+- Comparar: aba Comparar tabelas, com 2 a 4 tabelas lado a lado. Mostra quem dá
+  mais desconto na média e em cada categoria, e exporta a comparação.
 - Resumo: gráfico do GAP médio por cidade e distribuição das situações.
 - Matriz: valor escrito em cada célula e contorno nas inconsistências.
 - Tema escuro.
+- Depois do envio, o painel abre direto no Resumo com os dados novos e sem os
+  filtros anteriores.
+- Botão "Início" em todas as telas para voltar ao Resumo. O logo do menu faz o mesmo.
 
 ### Alterado
 - As 9 telas do menu viraram 4: Resumo, Comparar, Corrigir e Dados.
 - Identidade visual da Farmácias São Paulo, com cor, logo e ícone da marca.
-- Os arquivos são enviados só na tela Dados, que também recebe a lista de lojas
-  (antes em "Configurações"). As validações foram para Corrigir → Conferência.
+- Uma planilha só no lugar dos dois arquivos de desconto e da lista de lojas em
+  `.txt`. Ela é enviada na tela Dados, e as validações foram para Corrigir →
+  Conferência.
+- As tabelas de Fidelidade e Limite são ligadas pelo código, então um erro de
+  digitação no nome não separa mais os dois lados.
+- A tabela de cada loja vem da aba LOJAS. A correção manual de "loja na tabela
+  errada" deixou de existir.
+- Um arquivo inválido não tira mais da tela a planilha que estava em uso.
 - Corrigir não tem mais o "Exportar para Excel" geral, que leva os valores
   originais e se confundia com a exportação da tabela já ajustada.
-- Na Matriz e em Categorias ausentes, a exportação deixa de herdar o filtro de
-  cidade das outras telas e leva o que está à vista.
+- Categorias ausentes foi para Corrigir e passa a apontar também a categoria que
+  falta só na Fidelidade ou só no Limite de uma tabela.
+- Resumo e ranking de cidades: as médias usam só as categorias que todas as
+  tabelas têm. Antes, uma cidade sem as categorias de desconto baixo parecia dar
+  mais. A coluna Registros do ranking, sempre igual a Categorias, saiu.
+- Na Matriz, a exportação deixa de herdar o filtro de cidade das outras telas e
+  leva o que está à vista.
 - Dependências atualizadas, sem vulnerabilidades conhecidas no `npm audit`
   (Vite 8.4, Vitest 5.1).
 
 ### Corrigido
-- Um arquivo `.txt` sem nenhuma loja apagava a lista de lojas salva. Agora é
-  recusado, e a lista anterior continua valendo.
 - Escolher de novo o mesmo arquivo, depois de corrigi-lo, podia não ter efeito.
 
 ## [1.3.0] - 2026-10-02

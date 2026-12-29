@@ -6,9 +6,8 @@ categoria.
 
 **Acesse:** https://sarayva.github.io/Analise-tabela-desconto/
 
-Os arquivos são lidos no próprio navegador e não são enviados para nenhum
-servidor. As planilhas ficam salvas nele, para não precisar enviar de novo a
-cada visita.
+A planilha é lida no próprio navegador e não é enviada para nenhum servidor. Ela
+fica salva nele, para não precisar enviar de novo a cada visita.
 
 ## Como a análise funciona
 
@@ -24,28 +23,45 @@ O painel calcula o **GAP**, que é o Limite menos a Fidelidade:
 
 - **Resumo:** quantas inconsistências há para corrigir, GAP médio por cidade e
   GAP por loja.
-- **Comparar:** cidades e categorias lado a lado, matriz Cidade × Categoria e
-  categorias ausentes em cada cidade.
+- **Comparar:** de 2 a 4 tabelas lado a lado para ver quem dá mais desconto,
+  ranking de cidades e de categorias e matriz Cidade × Categoria.
 - **Corrigir:** ajuste de Fidelidade e Limite registro por registro ou em massa,
-  com o progresso da correção e a exportação da tabela de cada cidade. A aba
-  Conferência aponta lojas na tabela errada e dados duplicados, ausentes ou fora
-  do padrão.
-- **Dados:** envio dos arquivos.
+  com o progresso da correção e a exportação da planilha corrigida. A aba
+  Categorias ausentes mostra o que não está em todas as tabelas e permite
+  preencher, e a Conferência aponta lojas sem tabela e dados duplicados, ausentes
+  ou fora do padrão.
+- **Dados:** envio da planilha.
 
-Os ajustes ficam salvos no navegador e nunca alteram os arquivos originais.
+Os ajustes ficam salvos no navegador e nunca alteram o arquivo original.
 
 ## Como usar
 
-1. Em **Dados**, envie os arquivos de Desconto Fidelidade e de Desconto Limite
-   (`.xlsx`, `.xls` ou `.csv`) e a lista de lojas (`.txt`). Se um desconto
-   vier em mais de um arquivo, envie todos juntos: um novo envio substitui o
-   anterior.
-2. No **Resumo**, veja o que precisa de atenção.
-3. Em **Corrigir**, ajuste os descontos e exporte a tabela da cidade, já com os
-   ajustes, para substituir a planilha de referência.
+1. Em **Dados**, envie a planilha de descontos (`.xlsx`). Um novo envio
+   substitui o anterior.
+2. O **Resumo** abre sozinho e mostra o que precisa de atenção.
+3. Em **Corrigir**, ajuste os descontos e use **Exportar planilha corrigida**. O
+   arquivo sai no mesmo formato, com os ajustes no lugar dos valores antigos, e
+   pode ser enviado de volta ao painel.
 
-O "Exportar para Excel" do Resumo e do Comparar leva os valores originais das
-planilhas, sem os ajustes.
+O "Exportar para Excel" do Resumo e do Comparar leva os valores originais, sem os
+ajustes.
+
+## Formato da planilha
+
+Um arquivo `.xlsx` com três abas:
+
+| Aba | O que tem |
+|-|-|
+| `FIDELIDADE` | Uma tabela por cidade, lado a lado. Em cima de cada uma, o código e o nome (`2225 - LOANDA`); embaixo, as colunas `Código`, `Descrição da categoria`, `% Desc. padrão` e `% Desc. máx.` |
+| `LIMITE` | O mesmo, com as colunas `Código`, `Descrição da categoria` e `% Desc. Limite` |
+| `LOJAS` | Uma loja por linha: `Loja`, `Tabela`, `Cód. Fidelidade` e `Cód. Limite`. A coluna `Nome` é opcional |
+
+- As tabelas de Fidelidade e de Limite são ligadas pelos **códigos** da aba
+  `LOJAS`, não pelos nomes.
+- Uma loja nova sem a coluna `Nome` aparece como "nome não cadastrado". Os nomes
+  conhecidos ficam em `src/config/storeNames.ts`.
+- O `% Desc. máx.` não entra no cálculo. Na exportação, ele acompanha o ajuste do
+  `% Desc. padrão` quando os dois eram iguais.
 
 ## Como rodar
 
@@ -81,15 +97,15 @@ docker run -p 8080:80 analisador-de-descontos
 src/
   domain/        Regras de negócio puras (cálculo de GAP, classificação, tipos).
                  Sem dependência de React nem de I/O — é a camada mais testada.
-  data/          Leitura e parsing dos arquivos (.xlsx/.xls/.csv) e mapeamento de colunas.
+  data/          Leitura da planilha (.xlsx), mapeamento de colunas e cópia salva no navegador.
   validation/    Validação dos dados carregados (obrigatórios, duplicados, ausências)
                  e geração do relatório de qualidade.
   state/         Estado da aplicação (fluxo de telas, dados processados, filtros ativos).
   components/    Componentes de interface, organizados por área:
     layout/        Menu lateral, título e abas das telas.
-    upload/        Tela Dados: envio dos arquivos.
+    upload/        Tela Dados: envio da planilha.
     dashboard/     Resumo, Comparar e Corrigir: gráficos, rankings, matriz e ajustes.
-    quality/       Aba Conferência: lojas em tabela errada e qualidade dos dados.
+    quality/       Aba Conferência: qualidade dos dados e ligação entre as abas.
   config/        Valores configuráveis (formatos aceitos, aliases de coluna, limiares).
   export/        Geração dos relatórios exportáveis (.xlsx) a partir dos dados já processados.
 ```
@@ -99,10 +115,10 @@ produzem sempre novas estruturas derivadas, mantendo o dado bruto como fonte de 
 
 ## Privacidade
 
-As planilhas enviadas, a lista de lojas e os ajustes ficam guardados só no navegador de quem usa
-o painel (IndexedDB e `localStorage`). Num computador compartilhado, quem abrir o painel no mesmo
-perfil de navegador vê esses dados: use **Dados → Limpar planilhas** ao terminar. A lista de lojas
-e os ajustes não são apagados por esse botão.
+A planilha enviada e os ajustes ficam guardados só no navegador de quem usa o painel (IndexedDB e
+`localStorage`). Num computador compartilhado, quem abrir o painel no mesmo perfil de navegador vê
+esses dados: use **Dados → Limpar planilha** ao terminar. Os ajustes não são apagados por esse
+botão.
 
 Os arquivos `.xlsx`/`.csv` de exemplo usados durante o desenvolvimento local ficam na raiz do
 projeto, mas são ignorados pelo Git (`.gitignore`) — dados corporativos não são versionados.
