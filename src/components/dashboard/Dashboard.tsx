@@ -31,6 +31,7 @@ import { KpiList } from './KpiList'
 import { MissingCategoriesSummary } from './MissingCategoriesSummary'
 import { NoFilteredResults } from './NoFilteredResults'
 import { StoreOverviewSection } from './StoreOverviewSection'
+import { TabelaComparisonSection } from './TabelaComparisonSection'
 
 const RECORD_BASED_SECTIONS: AppSection[] = [
   'resumo',
@@ -43,7 +44,7 @@ const RECORD_BASED_SECTIONS: AppSection[] = [
 const CITY_COMPARISON_SECTIONS: AppSection[] = ['matriz']
 
 /** Olham sempre a planilha inteira, então a barra de filtros não aparece. */
-const UNFILTERED_SECTIONS: AppSection[] = ['categorias-ausentes', 'ajuste-em-massa', 'conferencia']
+const UNFILTERED_SECTIONS: AppSection[] = ['comparar-tabelas', 'categorias-ausentes', 'ajuste-em-massa', 'conferencia']
 
 interface DashboardProps {
   records: DiscountRecord[]
@@ -117,8 +118,9 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   const unmatchedCount = recordsForAnalysis.filter((record) => record.situation === 'sem_par').length
 
   // Este Excel leva os valores originais da planilha; em Corrigir ele se
-  // confundiria com o "Exportar planilha corrigida", que leva os ajustes.
-  const isCorrectionSection = activeSection === 'tabela-detalhada' || usesAllRecords
+  // confundiria com o "Exportar planilha corrigida", que leva os ajustes. A
+  // comparação entre tabelas tem a própria exportação.
+  const hasOwnExport = activeSection === 'tabela-detalhada' || usesAllRecords
   const isRecordBasedSection = RECORD_BASED_SECTIONS.includes(activeSection)
 
   return (
@@ -126,7 +128,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
       <ScreenHeader
         detail={uploadedAt && `Planilha enviada em ${formatDate(uploadedAt)}`}
         actions={
-          !isCorrectionSection &&
+          !hasOwnExport &&
           recordsForAnalysis.length > 0 && (
             <ExportButton records={recordsForAnalysis} cities={citySummaries} categories={categorySummaries} />
           )
@@ -190,6 +192,8 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
             )}
           </>
         ))}
+
+      {activeSection === 'comparar-tabelas' && <TabelaComparisonSection records={records} />}
 
       {activeSection === 'matriz' && <CityCategoryMatrixSection matrix={matrix} storeTabelas={storeTabelas} />}
 

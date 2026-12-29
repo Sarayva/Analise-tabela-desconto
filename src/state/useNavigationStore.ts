@@ -2,6 +2,7 @@ import { create } from 'zustand'
 
 export type AppSection =
   | 'resumo'
+  | 'comparar-tabelas'
   | 'ranking-cidades'
   | 'analise-categoria'
   | 'matriz'
@@ -38,6 +39,7 @@ export const APP_SCREENS: ScreenInfo[] = [
     label: 'Comparar',
     description: 'Cidades e categorias',
     sections: [
+      { id: 'comparar-tabelas', label: 'Comparar tabelas' },
       { id: 'ranking-cidades', label: 'Cidades' },
       { id: 'analise-categoria', label: 'Categorias' },
       { id: 'matriz', label: 'Matriz' },

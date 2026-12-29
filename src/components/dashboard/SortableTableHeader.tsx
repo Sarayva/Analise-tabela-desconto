@@ -6,6 +6,8 @@ interface SortableTableHeaderProps<K extends string> {
   onSort: (key: K) => void
   /** Colunas numéricas ficam à direita, alinhadas com os valores. */
   align?: 'left' | 'right'
+  /** Quebra o título em telas estreitas, para colunas com nomes longos. */
+  canWrap?: boolean
 }
 
 export function SortableTableHeader<K extends string>({
@@ -15,6 +17,7 @@ export function SortableTableHeader<K extends string>({
   direction,
   onSort,
   align = 'left',
+  canWrap = false,
 }: SortableTableHeaderProps<K>) {
   const active = columnKey === sortKey
   return (
@@ -25,7 +28,7 @@ export function SortableTableHeader<K extends string>({
       <button
         type="button"
         onClick={() => onSort(columnKey)}
-        className={`flex items-center gap-1 whitespace-nowrap hover:text-ink ${align === 'right' ? 'ml-auto' : ''}`}
+        className={`flex items-center gap-1 hover:text-ink ${canWrap ? 'xl:whitespace-nowrap' : 'whitespace-nowrap'} ${align === 'right' ? 'ml-auto text-right' : ''}`}
       >
         {label}
         {active && <span aria-hidden="true">{direction === 'asc' ? '▲' : '▼'}</span>}

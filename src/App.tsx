@@ -29,7 +29,7 @@ function App() {
     <div className="flex h-screen bg-canvas text-ink">
       <Sidebar />
 
-      <main ref={mainRef} className="flex-1 overflow-y-auto">
+      <main ref={mainRef} className="relative flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl px-6 py-6 xl:max-w-[1440px] 2xl:max-w-[1800px]">
           {isRestoring ? (
             <p className="text-sm text-muted" role="status">
