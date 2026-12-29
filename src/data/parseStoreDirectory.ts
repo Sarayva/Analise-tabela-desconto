@@ -2,7 +2,7 @@ import { err, ok, type Result } from '../domain/result'
 import type { StoreDirectoryEntry } from '../domain/types'
 
 export interface StoreDirectoryError {
-  code: 'arquivo_vazio' | 'linha_invalida'
+  code: 'arquivo_vazio' | 'linha_invalida' | 'nenhuma_loja'
   message: string
 }
 
@@ -72,6 +72,15 @@ export function parseStoreDirectory(text: string): Result<StoreDirectoryEntry[],
     return err({
       code: 'linha_invalida',
       message: `${invalidLines.length} linha(s) não seguem o formato esperado (uma linha de cidade seguida de "código - nome", ou "código - nome - cidade" numa única linha): ${invalidLines.slice(0, 3).join(' | ')}${invalidLines.length > 3 ? ' ...' : ''}`,
+    })
+  }
+
+  // Um texto qualquer é lido como nomes de cidade, sem erro. Aceitar a lista
+  // vazia que sobra apagaria a base de lojas já salva.
+  if (entries.length === 0) {
+    return err({
+      code: 'nenhuma_loja',
+      message: 'Nenhuma loja foi encontrada no arquivo. Confira se cada loja está em uma linha como "055 - LOANDA - Loanda".',
     })
   }
 

@@ -79,4 +79,10 @@ describe('parseStoreDirectory', () => {
       expect(result.value).toEqual([{ code: 49, label: 'JANDAIA DO SUL', city: 'Jandaia do Sul' }])
     })
   })
+
+  it('recusa um texto sem nenhuma loja, para não substituir a base salva por uma vazia', () => {
+    const result = parseStoreDirectory('Maringá\nLoanda')
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.error.code).toBe('nenhuma_loja')
+  })
 })
