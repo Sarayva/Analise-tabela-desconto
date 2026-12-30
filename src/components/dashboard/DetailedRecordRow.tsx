@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { classifyGapSituation } from '../../domain/classifyGapSituation'
 import { needsCorrection, resolveCorrectionStatus } from '../../domain/correctionProgress'
-import { resolveAdjustedValues } from '../../domain/resolveAdjustedValues'
+import { adjustmentKey, invertAdjustedValues, resolveAdjustedValues } from '../../domain/resolveAdjustedValues'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { Adjustment, DiscountRecord, GapSituation } from '../../domain/types'
 import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
@@ -23,6 +23,7 @@ interface DetailedRecordRowProps {
 export const DetailedRecordRow = memo(function DetailedRecordRow({ record, adjustment }: DetailedRecordRowProps) {
   const setFidelityAdjustment = useAdjustmentsStore((state) => state.setFidelityAdjustment)
   const setLimitAdjustment = useAdjustmentsStore((state) => state.setLimitAdjustment)
+  const saveAdjustments = useAdjustmentsStore((state) => state.saveAdjustments)
   const clearAdjustment = useAdjustmentsStore((state) => state.clearAdjustment)
 
   const adjusted = resolveAdjustedValues(record, adjustment)
@@ -66,18 +67,35 @@ export const DetailedRecordRow = memo(function DetailedRecordRow({ record, adjus
         </span>
       </td>
       <td className="px-1.5 py-1.5 min-[1400px]:px-3 min-[1400px]:whitespace-nowrap">
-        <div className="flex flex-col items-start justify-between min-[1400px]:flex-row min-[1400px]:items-center min-[1400px]:gap-3">
+        <div className="flex flex-col items-start justify-between gap-y-1 min-[1700px]:flex-row min-[1700px]:items-center min-[1700px]:gap-3">
           <SituationLabel status={status} adjustedGap={adjusted.gap} hasAdjustment={hasAdjustment} />
-          {hasAdjustment && (
-            <button
-              type="button"
-              onClick={() => clearAdjustment(record.city, record.categoryCode)}
-              aria-label={`Desfazer ajuste de ${rowName}`}
-              className="text-xs font-medium link"
-            >
-              Desfazer
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {needsCorrection(status) && (
+              <button
+                type="button"
+                onClick={() =>
+                  saveAdjustments({
+                    [adjustmentKey(record.city, record.categoryCode)]: invertAdjustedValues(record, adjustment),
+                  })
+                }
+                aria-label={`Inverter Fidelidade e Limite de ${rowName}`}
+                title={`Trocar: Fidelidade ${formatPercentage(adjusted.limit)} e Limite ${formatPercentage(adjusted.fidelity)}`}
+                className="rounded-md border border-line-strong bg-surface px-2 py-0.5 text-xs font-medium text-ink-2 hover:bg-subtle"
+              >
+                Inverter
+              </button>
+            )}
+            {hasAdjustment && (
+              <button
+                type="button"
+                onClick={() => clearAdjustment(record.city, record.categoryCode)}
+                aria-label={`Desfazer ajuste de ${rowName}`}
+                className="text-xs font-medium link"
+              >
+                Desfazer
+              </button>
+            )}
+          </div>
         </div>
       </td>
     </tr>

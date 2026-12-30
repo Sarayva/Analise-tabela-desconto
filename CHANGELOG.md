@@ -4,6 +4,12 @@ Todas as mudanças relevantes do projeto ficam documentadas aqui. O formato
 segue livremente o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Adicionado
+- Corrigir: botão "Inverter" nas linhas com inconsistência, para quando a
+  Fidelidade e o Limite foram digitados um no lugar do outro.
+
 ## [2.0.0] - 2026-12-29
 
 Interface refeita e formato de arquivo novo. As regras de cálculo do GAP não

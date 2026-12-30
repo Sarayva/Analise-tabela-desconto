@@ -23,3 +23,15 @@ export function resolveAdjustedValues(record: DiscountRecord, adjustment: Adjust
   const gap = fidelity !== null && limit !== null ? limit - fidelity : null
   return { fidelity, limit, gap }
 }
+
+/**
+ * Ajuste que troca a Fidelidade pelo Limite, para quando os dois foram
+ * digitados um no lugar do outro. Parte dos valores em vigor, já com o ajuste
+ * atual. Devolve `null` quando a troca volta aos valores da planilha.
+ */
+export function invertAdjustedValues(record: DiscountRecord, adjustment: Adjustment | undefined): Adjustment | null {
+  const current = resolveAdjustedValues(record, adjustment)
+  const fidelity = current.limit === record.fidelityPercentage ? null : current.limit
+  const limit = current.fidelity === record.limitPercentage ? null : current.fidelity
+  return fidelity === null && limit === null ? null : { fidelity, limit }
+}
