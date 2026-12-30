@@ -12,6 +12,7 @@ import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { Adjustment, DiscountRecord } from '../../domain/types'
 import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
 import { formatPercentage, formatPoints } from './format'
+import { withoutStepping } from './withoutStepping'
 
 interface MissingCategoryPanelProps {
   category: IncompleteCategory
@@ -257,6 +258,7 @@ function ValueField({ label, existing, isMissing, text, onChange }: ValueFieldPr
     <label className="flex flex-col gap-1 text-xs text-muted">
       {label} (%)
       <input
+        {...withoutStepping}
         type="number"
         required
         min={0}

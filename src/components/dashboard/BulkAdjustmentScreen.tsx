@@ -6,6 +6,7 @@ import type { DiscountRecord } from '../../domain/types'
 import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
 import { formatPercentage } from './format'
 import { TrendIndicator } from './TrendIndicator'
+import { withoutStepping } from './withoutStepping'
 
 interface BulkAdjustmentScreenProps {
   /** Todos os registros, sem filtro — o ajuste em massa sempre olha a tabela inteira, independente do que está filtrado em outras telas. */
@@ -151,6 +152,7 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
           <label className="flex flex-col gap-1 text-xs text-muted">
             GAP desejado (p.p.)
             <input
+              {...withoutStepping}
               type="number"
               step="0.1"
               value={gapText}
@@ -245,6 +247,7 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
                       <td className="border-l border-line px-2 py-1">
                         <div className="flex items-center justify-end gap-1.5">
                           <input
+                            {...withoutStepping}
                             type="number"
                             step="0.1"
                             aria-label={`${BASE_LABEL[base]} de ${record.categoryDescription}`}

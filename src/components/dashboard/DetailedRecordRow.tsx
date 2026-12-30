@@ -7,6 +7,7 @@ import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
 import { classifyPercentageOutlier } from '../../validation/detectPercentageOutliers'
 import { formatPercentage, formatPoints } from './format'
 import { describeRecordSituation } from './recordColumnFilters'
+import { withoutStepping } from './withoutStepping'
 
 const SITUATION_CLASS: Record<CorrectionStatus, string> = {
   pendente: 'font-medium text-danger',
@@ -128,6 +129,7 @@ function AdjustableCell({ original, adjustedValue, inputLabel, onChange }: Adjus
           {formatPercentage(original)}
         </span>
         <input
+          {...withoutStepping}
           type="number"
           step="0.1"
           value={adjustedValue ?? ''}
@@ -135,8 +137,6 @@ function AdjustableCell({ original, adjustedValue, inputLabel, onChange }: Adjus
           aria-label={inputLabel}
           aria-invalid={isOutOfRange}
           onFocus={(event) => event.currentTarget.select()}
-          // Com o campo ativo, a rodinha mudaria o valor em vez de rolar a página.
-          onWheel={(event) => event.currentTarget.blur()}
           onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))}
           className={`w-16 rounded-md min-[1400px]:w-20 border bg-surface px-1 py-1 text-right min-[1400px]:px-2 text-sm text-ink ${
             isOutOfRange ? 'border-danger' : 'border-line-strong'

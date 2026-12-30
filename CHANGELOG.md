@@ -4,6 +4,12 @@ Todas as mudanças relevantes do projeto ficam documentadas aqui. O formato
 segue livremente o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido
+- Ajuste em massa e categorias ausentes: a rodinha do mouse e as setas não mudam
+  mais o valor do campo ativo. Antes somavam ou tiravam um passo sem avisar.
+
 ## [2.2.0] - 2026-12-30
 
 ### Adicionado
