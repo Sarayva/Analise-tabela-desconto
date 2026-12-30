@@ -46,20 +46,6 @@ export function summarizeCorrectionProgress(
   return progress
 }
 
-/** O mesmo resumo, separado por tabela (`DiscountRecord.city`), inclusive as que não têm nada a corrigir. */
-export function summarizeCorrectionProgressByCity(
-  records: DiscountRecord[],
-  adjustments: Record<string, Adjustment>,
-): Map<string, CorrectionProgress> {
-  const progressByCity = new Map<string, CorrectionProgress>()
-  for (const record of records) {
-    const progress = progressByCity.get(record.city) ?? emptyProgress()
-    addToProgress(progress, record, adjustments)
-    progressByCity.set(record.city, progress)
-  }
-  return progressByCity
-}
-
 function emptyProgress(): CorrectionProgress {
   return { total: 0, corrected: 0, createdByAdjustment: 0, remaining: 0 }
 }

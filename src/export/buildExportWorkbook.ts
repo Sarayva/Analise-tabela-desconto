@@ -21,6 +21,6 @@ export async function buildExportWorkbook(sheets: ExportSheet[]): Promise<WorkBo
 }
 
 /** Nomes de aba do Excel não podem ter : \ / ? * [ ] nem passar de 31 caracteres. */
-function sanitizeSheetName(name: string): string {
+export function sanitizeSheetName(name: string): string {
   return name.replace(/[:\\/?*[\]]/g, '').slice(0, 31)
 }

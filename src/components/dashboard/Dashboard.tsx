@@ -98,8 +98,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   )
   const matrix = useMemo(() => buildCityCategoryMatrix(recordsForMatrix), [recordsForMatrix])
 
-  // O que está na tela é também o que o "Exportar para Excel" leva — por isso
-  // a comparação entre cidades não pode herdar um filtro de cidade escondido.
+  // A comparação entre cidades não pode herdar um filtro de cidade escondido.
   const recordsForAnalysis = useMemo(() => {
     if (isCityComparison) return recordsForMatrix
     return awaitingStoreSelection ? [] : filterRecords(sourceRecords, { city, categoryCode, situation })
@@ -147,9 +146,6 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
 
   const unmatchedCount = recordsForAnalysis.filter((record) => record.situation === 'sem_par').length
 
-  // Em Corrigir este Excel se confundiria com o "Exportar planilha corrigida". A
-  // comparação entre tabelas tem a própria exportação.
-  const hasOwnExport = activeSection === 'tabela-detalhada' || usesAllRecords
   const isRecordBasedSection = RECORD_BASED_SECTIONS.includes(activeSection)
 
   const commonCategoriesNote = averagedCategories && averagedCategories.size < fullMatrix.categories.length && (
@@ -160,12 +156,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
     <div className="flex flex-col gap-6">
       <ScreenHeader
         detail={uploadedAt && `Planilha enviada em ${formatDate(uploadedAt)}`}
-        actions={
-          !hasOwnExport &&
-          recordsForAnalysis.length > 0 && (
-            <ExportButton records={recordsForAnalysis} cities={citySummaries} categories={categorySummaries} />
-          )
-        }
+        actions={<ExportButton />}
       />
 
       <AdjustmentsNotice count={adjusted.changes.length} />
@@ -187,7 +178,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
       {activeSection === 'ajuste-em-massa' && <BulkAdjustmentScreen allRecords={correctionRecords} fullMatrix={fullMatrix} />}
 
       {activeSection === 'tabela-detalhada' && !awaitingStoreSelection && (
-        <CorrectionOverview allRecords={correctionRecords} recordsInScope={recordsForCorrection} filteredTabela={city} />
+        <CorrectionOverview allRecords={correctionRecords} recordsInScope={recordsForCorrection} />
       )}
 
       {isRecordBasedSection &&

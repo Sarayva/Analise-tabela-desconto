@@ -26,7 +26,7 @@ O painel calcula o **GAP**, que é o Limite menos a Fidelidade:
 - **Comparar:** de 2 a 4 tabelas lado a lado para ver quem dá mais desconto,
   ranking de cidades e de categorias e matriz Cidade × Categoria.
 - **Corrigir:** ajuste de Fidelidade e Limite registro por registro ou em massa,
-  com o progresso da correção e a exportação da planilha corrigida. A aba
+  com o progresso da correção. A aba
   Categorias ausentes mostra o que não está em todas as tabelas e permite
   preencher, e a Conferência aponta lojas sem tabela e dados duplicados, ausentes
   ou fora do padrão.
@@ -40,11 +40,13 @@ Comparar já mostram os números com eles.
 1. Em **Dados**, envie a planilha de descontos (`.xlsx`). Um novo envio
    substitui o anterior.
 2. O **Resumo** abre sozinho e mostra o que precisa de atenção.
-3. Em **Corrigir**, ajuste os descontos e use **Exportar planilha corrigida**. O
-   arquivo sai no mesmo formato, com os ajustes no lugar dos valores antigos, e
-   pode ser enviado de volta ao painel.
-
-O "Exportar para Excel" do Resumo e do Comparar leva os valores já com os ajustes.
+3. Em **Corrigir**, ajuste os descontos.
+4. Em **Exportar**, no alto da tela, escolha o que levar:
+   - **Só o que ajustei**, **Antes e depois**, **O que está errado** ou **Tabelas
+     corrigidas**: um Excel com uma aba por tabela de desconto, com o nome e os
+     códigos dela. Só entram as tabelas que têm algo a mostrar.
+   - **Planilha para reenviar**: o arquivo no formato em que foi enviado, com os
+     ajustes no lugar dos valores antigos. É o único que o painel lê de volta.
 
 ## Formato da planilha
 

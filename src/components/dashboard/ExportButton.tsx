@@ -1,42 +1,20 @@
 import { useState } from 'react'
-import type { CategorySummary } from '../../domain/summarizeByCategory'
-import type { CitySummary } from '../../domain/summarizeByCity'
-import type { DiscountRecord } from '../../domain/types'
-import { exportDashboardToExcel } from '../../export/exportDashboardToExcel'
+import { ExportDialog } from './ExportDialog'
 
-interface ExportButtonProps {
-  records: DiscountRecord[]
-  cities: CitySummary[]
-  categories: CategorySummary[]
-}
-
-export function ExportButton({ records, cities, categories }: ExportButtonProps) {
-  const [status, setStatus] = useState<'ocioso' | 'exportando' | 'erro'>('ocioso')
-
-  async function handleClick() {
-    setStatus('exportando')
-    try {
-      await exportDashboardToExcel({ records, cities, categories })
-      setStatus('ocioso')
-    } catch {
-      setStatus('erro')
-    }
-  }
+/** Exportação do painel: o mesmo botão em Resumo, Comparar e Corrigir. */
+export function ExportButton() {
+  const [isOpen, setIsOpen] = useState(false)
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <>
       <button
         type="button"
-        onClick={handleClick}
-        disabled={status === 'exportando'}
-        className="rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-subtle disabled:opacity-60"
-        title="Baixa um Excel com o recorte atual: dados filtrados, ranking de cidades, ranking de categorias e inconsistências, cada um em sua própria aba."
+        onClick={() => setIsOpen(true)}
+        className="rounded-md bg-accent-solid px-4 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-solid-hover"
       >
-        {status === 'exportando' ? 'Gerando arquivo...' : 'Exportar para Excel'}
+        Exportar
       </button>
-      {status === 'erro' && (
-        <p className="text-xs text-danger">Não foi possível gerar o arquivo. Tente novamente.</p>
-      )}
-    </div>
+      {isOpen && <ExportDialog onClose={() => setIsOpen(false)} />}
+    </>
   )
 }

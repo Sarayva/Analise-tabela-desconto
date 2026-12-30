@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  resolveCorrectionStatus,
-  summarizeCorrectionProgress,
-  summarizeCorrectionProgressByCity,
-} from '../correctionProgress'
+import { resolveCorrectionStatus, summarizeCorrectionProgress } from '../correctionProgress'
 import { adjustmentKey } from '../resolveAdjustedValues'
 import type { DiscountRecord } from '../types'
 
@@ -76,17 +72,5 @@ describe('summarizeCorrectionProgress', () => {
       createdByAdjustment: 0,
       remaining: 0,
     })
-  })
-})
-
-describe('summarizeCorrectionProgressByCity', () => {
-  it('separa por tabela e mantém as que não têm nada a corrigir', () => {
-    const byCity = summarizeCorrectionProgressByCity(
-      [inconsistent, { ...inconsistent, city: 'Sarandi' }, { ...regular, city: 'Flex' }],
-      { [adjustmentKey('Loanda', 1)]: { fidelity: 10, limit: null } },
-    )
-    expect(byCity.get('Loanda')).toEqual({ total: 1, corrected: 1, createdByAdjustment: 0, remaining: 0 })
-    expect(byCity.get('Sarandi')).toEqual({ total: 1, corrected: 0, createdByAdjustment: 0, remaining: 1 })
-    expect(byCity.get('Flex')).toEqual({ total: 0, corrected: 0, createdByAdjustment: 0, remaining: 0 })
   })
 })

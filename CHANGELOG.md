@@ -10,11 +10,21 @@ o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 - Corrigir: filtro em cada coluna da Tabela detalhada, com busca e lista de
   valores para marcar. O de Situação filtra pelo que aparece na tela, inclusive
   "Corrigida" e "Ainda inconsistente".
+- Exportação com escolha do que levar: só o que foi ajustado, antes e depois, o
+  que ainda está errado, as tabelas completas ou a planilha para reenviar. O
+  arquivo tem uma aba por tabela de desconto, com o nome e os códigos dela, e dá
+  para escolher quais tabelas entram.
 
 ### Alterado
 - Resumo e Comparar contam os ajustes feitos em Corrigir, inclusive as categorias
   preenchidas. Um aviso diz quantos ajustes ainda não estão na planilha enviada.
+- O botão "Exportar" é o mesmo em Resumo, Comparar e Corrigir, e não segue mais
+  os filtros da tela.
 - Resumo: "Ver e corrigir" abre só o que ainda falta, sem as linhas já corrigidas.
+
+### Removido
+- Abas de ranking de cidades, ranking de categorias e inconsistências do Excel, e
+  os botões de exportar uma cidade: a tabela agora se escolhe na janela.
 
 ### Corrigido
 - O filtro de situação usado em Corrigir não continua ligado ao voltar ao Resumo.

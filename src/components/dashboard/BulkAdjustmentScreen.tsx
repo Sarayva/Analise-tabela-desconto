@@ -3,7 +3,6 @@ import type { CityCategoryMatrix } from '../../domain/buildCityCategoryMatrix'
 import { type AdjustmentBase, computeBulkAdjustment } from '../../domain/computeBulkAdjustment'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord } from '../../domain/types'
-import { exportTabelaToExcel } from '../../export/exportTabelaToExcel'
 import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
 import { formatPercentage } from './format'
 import { TrendIndicator } from './TrendIndicator'
@@ -35,9 +34,7 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
   const [gapText, setGapText] = useState('')
   const [baseOverrideTexts, setBaseOverrideTexts] = useState<Record<number, string>>({})
   const [appliedCount, setAppliedCount] = useState<number | null>(null)
-  const [exportStatus, setExportStatus] = useState<'ocioso' | 'exportando' | 'erro'>('ocioso')
 
-  const adjustments = useAdjustmentsStore((state) => state.adjustments)
   const setFidelityAdjustment = useAdjustmentsStore((state) => state.setFidelityAdjustment)
   const setLimitAdjustment = useAdjustmentsStore((state) => state.setLimitAdjustment)
 
@@ -53,7 +50,6 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
     setTabela(value)
     setBaseOverrideTexts({})
     setAppliedCount(null)
-    setExportStatus('ocioso')
   }
 
   function handleBaseChange(value: AdjustmentBase) {
@@ -111,17 +107,6 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
       setLimitAdjustment(tabela, entry.categoryCode, entry.limit)
     }
     setAppliedCount(preview.entries.length)
-  }
-
-  async function handleExport() {
-    if (tabela === '') return
-    setExportStatus('exportando')
-    try {
-      await exportTabelaToExcel(tabela, allRecords, adjustments)
-      setExportStatus('ocioso')
-    } catch {
-      setExportStatus('erro')
-    }
   }
 
   return (
@@ -207,19 +192,6 @@ export function BulkAdjustmentScreen({ allRecords, fullMatrix }: BulkAdjustmentS
             Aplicar a todas as categorias
           </button>
 
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={tabela === '' || exportStatus === 'exportando'}
-            className="rounded-md border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink-2 hover:bg-subtle disabled:opacity-40"
-            title="Exporta a tabela completa (todas as categorias) com os ajustes atuais já aplicados"
-          >
-            {exportStatus === 'exportando' ? 'Gerando...' : 'Exportar tabela da cidade'}
-          </button>
-
-          {exportStatus === 'erro' && (
-            <span className="text-xs text-danger">Não foi possível gerar o arquivo. Tente de novo.</span>
-          )}
           {appliedCount !== null && (
             <span className="text-sm text-ok">✓ {appliedCount} categoria(s) ajustada(s).</span>
           )}
