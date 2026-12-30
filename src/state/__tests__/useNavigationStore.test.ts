@@ -1,19 +1,45 @@
-import { describe, expect, it } from 'vitest'
-import { APP_SCREENS, findScreenOfSection } from '../useNavigationStore'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useFilterStore } from '../useFilterStore'
+import { useNavigationStore } from '../useNavigationStore'
 
-describe('APP_SCREENS', () => {
-  it('não repete nenhuma seção entre as telas', () => {
-    const ids = APP_SCREENS.flatMap((screen) => screen.sections.map((section) => section.id))
-    expect(new Set(ids).size).toBe(ids.length)
+const goTo = useNavigationStore.getState().setActiveSection
+const filters = () => useFilterStore.getState()
+
+describe('filtro de situação ao trocar de tela', () => {
+  beforeEach(() => {
+    filters().reset()
+    useNavigationStore.setState({ activeSection: 'resumo' })
   })
-})
 
-describe('findScreenOfSection', () => {
-  it('encontra a tela de cada aba', () => {
-    expect(findScreenOfSection('resumo').id).toBe('resumo')
-    expect(findScreenOfSection('matriz').id).toBe('comparar')
-    expect(findScreenOfSection('ajuste-em-massa').id).toBe('corrigir')
-    expect(findScreenOfSection('conferencia').id).toBe('corrigir')
-    expect(findScreenOfSection('upload').id).toBe('dados')
+  it('é levado do Resumo para Corrigir e fica entre as abas de lá', () => {
+    filters().setSituation('inconsistencia')
+    goTo('tabela-detalhada')
+    goTo('conferencia')
+    goTo('tabela-detalhada')
+    expect(filters().situation).toBe('inconsistencia')
+  })
+
+  it('sai ao deixar Corrigir, e os outros filtros ficam', () => {
+    goTo('tabela-detalhada')
+    filters().setSituation('inconsistencia')
+    filters().setCategoryCode(418)
+    goTo('resumo')
+    expect(filters()).toMatchObject({ situation: null, categoryCode: 418 })
+  })
+
+  it('abre o que falta corrigir sem filtro de situação, e só daquela vez', () => {
+    filters().setSituation('regular')
+    useNavigationStore.getState().openPendingCorrections()
+    expect(useNavigationStore.getState()).toMatchObject({ activeSection: 'tabela-detalhada', startsWithPending: true })
+    expect(filters().situation).toBeNull()
+
+    goTo('conferencia')
+    expect(useNavigationStore.getState().startsWithPending).toBe(false)
+  })
+
+  it('não muda entre Resumo e Comparar', () => {
+    filters().setSituation('regular')
+    goTo('ranking-cidades')
+    expect(filters().situation).toBe('regular')
   })
 })

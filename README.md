@@ -32,7 +32,8 @@ O painel calcula o **GAP**, que é o Limite menos a Fidelidade:
   ou fora do padrão.
 - **Dados:** envio da planilha.
 
-Os ajustes ficam salvos no navegador e nunca alteram o arquivo original.
+Os ajustes ficam salvos no navegador e nunca alteram o arquivo original. Resumo e
+Comparar já mostram os números com eles.
 
 ## Como usar
 
@@ -43,8 +44,7 @@ Os ajustes ficam salvos no navegador e nunca alteram o arquivo original.
    arquivo sai no mesmo formato, com os ajustes no lugar dos valores antigos, e
    pode ser enviado de volta ao painel.
 
-O "Exportar para Excel" do Resumo e do Comparar leva os valores originais, sem os
-ajustes.
+O "Exportar para Excel" do Resumo e do Comparar leva os valores já com os ajustes.
 
 ## Formato da planilha
 

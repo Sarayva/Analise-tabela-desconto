@@ -6,6 +6,7 @@ import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord } from '../../domain/types'
 import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
 import { useFilterStore } from '../../state/useFilterStore'
+import { useNavigationStore } from '../../state/useNavigationStore'
 import { ColumnFilter } from './ColumnFilter'
 import { DetailedRecordRow } from './DetailedRecordRow'
 import { formatCount } from './format'
@@ -65,7 +66,9 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
 
   // As chaves são fixadas no clique: a linha não some no meio da digitação
   // assim que o valor parcial já resolve a inconsistência.
-  const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string> | null>(null)
+  const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string> | null>(() =>
+    useNavigationStore.getState().startsWithPending ? currentPendingKeys : null,
+  )
 
   // Outro recorte de dados sempre começa da primeira página.
   const [previousRecords, setPreviousRecords] = useState(records)

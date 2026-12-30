@@ -11,6 +11,14 @@ o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
   valores para marcar. O de Situação filtra pelo que aparece na tela, inclusive
   "Corrigida" e "Ainda inconsistente".
 
+### Alterado
+- Resumo e Comparar contam os ajustes feitos em Corrigir, inclusive as categorias
+  preenchidas. Um aviso diz quantos ajustes ainda não estão na planilha enviada.
+- Resumo: "Ver e corrigir" abre só o que ainda falta, sem as linhas já corrigidas.
+
+### Corrigido
+- O filtro de situação usado em Corrigir não continua ligado ao voltar ao Resumo.
+
 ## [2.1.0] - 2026-12-30
 
 ### Adicionado

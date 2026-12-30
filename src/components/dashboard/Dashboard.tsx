@@ -7,14 +7,16 @@ import { summarizeByCity } from '../../domain/summarizeByCity'
 import { summarizeGapDistribution } from '../../domain/summarizeGapDistribution'
 import { summarizeOverall } from '../../domain/summarizeOverall'
 import type { DiscountRecord } from '../../domain/types'
+import { useAdjustedRecords } from '../../state/useAdjustedRecords'
 import { useAnalysisData } from '../../state/useAnalysisData'
 import { useCorrectionRecords } from '../../state/useCorrectionRecords'
 import { useFilterStore } from '../../state/useFilterStore'
 import { usePlanilhaStore } from '../../state/usePlanilhaStore'
-import type { AppSection } from '../../state/useNavigationStore'
+import { type AppSection, findScreenOfSection } from '../../state/useNavigationStore'
 import { ScreenHeader } from '../layout/ScreenHeader'
 import { DataCheckSection } from '../quality/DataCheckSection'
 import { MissingDataNotice } from '../quality/MissingDataNotice'
+import { AdjustmentsNotice } from './AdjustmentsNotice'
 import { AwaitingStoreSelection } from './AwaitingStoreSelection'
 import { BulkAdjustmentScreen } from './BulkAdjustmentScreen'
 import { CategoryAnalysisTable } from './CategoryAnalysisTable'
@@ -65,7 +67,12 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   const situation = useFilterStore((state) => state.situation)
 
   const { storeTabelas } = useAnalysisData()
+  // Corrigir parte da planilha enviada e mostra o ajuste ao lado; Resumo e
+  // Comparar mostram como ela fica depois dos ajustes.
+  const isCorrectionScreen = findScreenOfSection(activeSection).id === 'corrigir'
   const correctionRecords = useCorrectionRecords(records)
+  const adjusted = useAdjustedRecords(records, !isCorrectionScreen)
+  const sourceRecords = isCorrectionScreen ? correctionRecords : adjusted.records
   const uploadedAt = usePlanilhaStore((state) => state.planilha?.uploadedAt)
 
   // Uma cidade com lojas em mais de uma tabela (hoje, só Maringá) fica sem
@@ -76,11 +83,8 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   const awaitingStoreSelection = awaitingStoreCity !== null
   const isCityComparison = CITY_COMPARISON_SECTIONS.includes(activeSection)
   const usesAllRecords = UNFILTERED_SECTIONS.includes(activeSection)
-  // Só a Tabela detalhada mostra as categorias criadas por ajuste: Resumo e
-  // Comparar analisam a planilha como foi enviada.
-  const sourceRecords = activeSection === 'tabela-detalhada' ? correctionRecords : records
 
-  const fullMatrix = useMemo(() => buildCityCategoryMatrix(records), [records])
+  const fullMatrix = useMemo(() => buildCityCategoryMatrix(sourceRecords), [sourceRecords])
 
   // A Matriz existe pra comparar cidades/tabelas lado a lado — por isso
   // ignora o filtro de Cidade/Loja do topo (que serve pra focar numa loja
@@ -89,8 +93,8 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   // "ausente" (sem registro) e "não bate com a situação escolhida" (registro
   // filtrado) ficariam visualmente indistinguíveis.
   const recordsForMatrix = useMemo(
-    () => filterRecords(records, { city: null, categoryCode, situation: null }),
-    [records, categoryCode],
+    () => filterRecords(sourceRecords, { city: null, categoryCode, situation: null }),
+    [sourceRecords, categoryCode],
   )
   const matrix = useMemo(() => buildCityCategoryMatrix(recordsForMatrix), [recordsForMatrix])
 
@@ -102,7 +106,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   }, [sourceRecords, recordsForMatrix, isCityComparison, city, categoryCode, situation, awaitingStoreSelection])
 
   const gapSummary = useMemo(() => summarizeGapDistribution(recordsForAnalysis), [recordsForAnalysis])
-  const commonCategories = useMemo(() => findCommonCategories(records), [records])
+  const commonCategories = useMemo(() => findCommonCategories(sourceRecords), [sourceRecords])
   // O Resumo e o ranking comparam a média de uma cidade com a de outra. Com uma
   // categoria ou situação escolhida, o recorte já é o que a pessoa quer comparar.
   const averagedCategories =
@@ -130,8 +134,8 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
   // O gráfico do Resumo ignora só o filtro de cidade: a escolhida é destacada
   // entre as outras, em vez de aparecer sozinha e sem comparação.
   const citySummariesForChart = useMemo(
-    () => summarizeByCity(filterRecords(records, { city: null, categoryCode, situation }), averagedCategories),
-    [records, categoryCode, situation, averagedCategories],
+    () => summarizeByCity(filterRecords(sourceRecords, { city: null, categoryCode, situation }), averagedCategories),
+    [sourceRecords, categoryCode, situation, averagedCategories],
   )
 
   // O progresso da correção olha a cidade e a categoria filtradas, mas não a
@@ -143,8 +147,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
 
   const unmatchedCount = recordsForAnalysis.filter((record) => record.situation === 'sem_par').length
 
-  // Este Excel leva os valores originais da planilha; em Corrigir ele se
-  // confundiria com o "Exportar planilha corrigida", que leva os ajustes. A
+  // Em Corrigir este Excel se confundiria com o "Exportar planilha corrigida". A
   // comparação entre tabelas tem a própria exportação.
   const hasOwnExport = activeSection === 'tabela-detalhada' || usesAllRecords
   const isRecordBasedSection = RECORD_BASED_SECTIONS.includes(activeSection)
@@ -164,6 +167,8 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
           )
         }
       />
+
+      <AdjustmentsNotice count={adjusted.changes.length} />
 
       {activeSection === 'resumo' && <MissingDataNotice />}
 
@@ -228,7 +233,7 @@ export function Dashboard({ records, activeSection }: DashboardProps) {
           </>
         ))}
 
-      {activeSection === 'comparar-tabelas' && <TabelaComparisonSection records={records} />}
+      {activeSection === 'comparar-tabelas' && <TabelaComparisonSection records={sourceRecords} />}
 
       {activeSection === 'matriz' && <CityCategoryMatrixSection matrix={matrix} storeTabelas={storeTabelas} />}
 

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { SituationCount } from '../../domain/summarizeGapDistribution'
-import { useFilterStore } from '../../state/useFilterStore'
 import { useNavigationStore } from '../../state/useNavigationStore'
 import { formatCount, formatPercentage } from './format'
 
@@ -40,13 +39,7 @@ function NoInconsistencies({ totalWithGap }: { totalWithGap: number }) {
 }
 
 function InconsistencyCount({ inconsistencies, totalWithGap }: Omit<InconsistencyCalloutProps, 'children'>) {
-  const setSituation = useFilterStore((state) => state.setSituation)
-  const setActiveSection = useNavigationStore((state) => state.setActiveSection)
-
-  function showInconsistencies() {
-    setSituation('inconsistencia')
-    setActiveSection('tabela-detalhada')
-  }
+  const openPendingCorrections = useNavigationStore((state) => state.openPendingCorrections)
 
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -64,7 +57,7 @@ function InconsistencyCount({ inconsistencies, totalWithGap }: Omit<Inconsistenc
       </div>
       <button
         type="button"
-        onClick={showInconsistencies}
+        onClick={openPendingCorrections}
         className="rounded-md bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand hover:bg-brand-hover"
       >
         Ver e corrigir

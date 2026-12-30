@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useFilterStore } from './useFilterStore'
 
 export type AppSection =
   | 'resumo'
@@ -77,9 +78,26 @@ export function findScreenOfSection(section: AppSection): ScreenInfo {
 interface NavigationState {
   activeSection: AppSection
   setActiveSection: (section: AppSection) => void
+  /** A Tabela detalhada foi aberta para resolver o que falta, e começa mostrando só isso. */
+  startsWithPending: boolean
+  /** Abre a Tabela detalhada só com o que ainda falta corrigir. */
+  openPendingCorrections: () => void
 }
 
-export const useNavigationStore = create<NavigationState>((set) => ({
+export const useNavigationStore = create<NavigationState>((set, get) => ({
   activeSection: 'upload',
-  setActiveSection: (section) => set({ activeSection: section }),
+  setActiveSection: (section) => {
+    // Em Corrigir a situação é a da planilha enviada; no resto, a de depois dos
+    // ajustes. Levado para fora, o filtro esconderia quase tudo do Resumo.
+    const isLeavingCorrection =
+      findScreenOfSection(get().activeSection).id === 'corrigir' && findScreenOfSection(section).id !== 'corrigir'
+    if (isLeavingCorrection) useFilterStore.getState().setSituation(null)
+    set({ activeSection: section, startsWithPending: false })
+  },
+  startsWithPending: false,
+  openPendingCorrections: () => {
+    // O filtro de situação olha a planilha enviada e esconderia as inconsistências criadas por ajuste.
+    useFilterStore.getState().setSituation(null)
+    set({ activeSection: 'tabela-detalhada', startsWithPending: true })
+  },
 }))
