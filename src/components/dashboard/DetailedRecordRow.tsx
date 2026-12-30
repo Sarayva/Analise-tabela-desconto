@@ -69,10 +69,12 @@ export const DetailedRecordRow = memo(function DetailedRecordRow({ record, adjus
       <td className="px-1.5 py-1.5 min-[1400px]:px-3 min-[1400px]:whitespace-nowrap">
         <div className="flex flex-col items-start justify-between gap-y-1 min-[1700px]:flex-row min-[1700px]:items-center min-[1700px]:gap-3">
           <SituationLabel status={status} adjustedGap={adjusted.gap} hasAdjustment={hasAdjustment} />
+          {/* Fora do Tab, que percorre só os campos. Pelo teclado, apagar os valores desfaz e digitá-los trocados inverte. */}
           <div className="flex items-center gap-2">
             {needsCorrection(status) && (
               <button
                 type="button"
+                tabIndex={-1}
                 onClick={() =>
                   saveAdjustments({
                     [adjustmentKey(record.city, record.categoryCode)]: invertAdjustedValues(record, adjustment),
@@ -88,6 +90,7 @@ export const DetailedRecordRow = memo(function DetailedRecordRow({ record, adjus
             {hasAdjustment && (
               <button
                 type="button"
+                tabIndex={-1}
                 onClick={() => clearAdjustment(record.city, record.categoryCode)}
                 aria-label={`Desfazer ajuste de ${rowName}`}
                 className="text-xs font-medium link"
@@ -127,6 +130,9 @@ function AdjustableCell({ original, adjustedValue, inputLabel, onChange }: Adjus
           placeholder="Novo"
           aria-label={inputLabel}
           aria-invalid={isOutOfRange}
+          onFocus={(event) => event.currentTarget.select()}
+          // Com o campo ativo, a rodinha mudaria o valor em vez de rolar a página.
+          onWheel={(event) => event.currentTarget.blur()}
           onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))}
           className={`w-16 rounded-md min-[1400px]:w-20 border bg-surface px-1 py-1 text-right min-[1400px]:px-2 text-sm text-ink ${
             isOutOfRange ? 'border-danger' : 'border-line-strong'

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { type KeyboardEvent, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { needsCorrection, resolveCorrectionStatus } from '../../domain/correctionProgress'
 import { adjustmentKey } from '../../domain/resolveAdjustedValues'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
@@ -7,6 +8,7 @@ import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
 import { useFilterStore } from '../../state/useFilterStore'
 import { DetailedRecordRow } from './DetailedRecordRow'
 import { formatCount } from './format'
+import { findNextCell } from './gridNavigation'
 import { normalizeSearchText } from './normalizeSearchText'
 import { SortableTableHeader } from './SortableTableHeader'
 import { useSortableRows } from './useSortableRows'
@@ -91,12 +93,38 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
   const currentPageIndex = Math.min(pageIndex, pageCount - 1)
   const pageRows = ordered.slice(currentPageIndex * pageSize, currentPageIndex * pageSize + pageSize)
 
+  /** Anda pelos campos como numa planilha, abrindo a página vizinha ao passar da primeira ou da última linha. */
+  function handleKeyDown(event: KeyboardEvent<HTMLTableSectionElement>) {
+    const input = event.target
+    if (!(input instanceof HTMLInputElement) || event.altKey || event.ctrlKey || event.metaKey) return
+    const tableBody = event.currentTarget
+    const row = Array.from(tableBody.rows).findIndex((candidate) => candidate.contains(input))
+    const inputs = Array.from(tableBody.rows[row].querySelectorAll('input'))
+    const next = findNextCell({ row, column: inputs.indexOf(input) }, event, inputs.length)
+    if (!next) return
+
+    const pageStep = next.row < 0 ? -1 : next.row >= tableBody.rows.length ? 1 : 0
+    const nextPageIndex = currentPageIndex + pageStep
+    if (nextPageIndex < 0 || nextPageIndex >= pageCount) {
+      // Não há mais linhas: o Tab sai da tabela, e as setas não podem alterar o valor.
+      if (event.key !== 'Tab') event.preventDefault()
+      return
+    }
+
+    event.preventDefault()
+    // A página nova precisa estar na tela antes de receber o foco.
+    if (pageStep !== 0) flushSync(() => setPageIndex(nextPageIndex))
+    const nextRow = pageStep === 0 ? next.row : pageStep === 1 ? 0 : tableBody.rows.length - 1
+    tableBody.rows[nextRow].querySelectorAll('input')[next.column].focus()
+  }
+
   return (
     <div className="rounded-lg border border-line bg-surface p-5">
       <h3 className="text-lg font-semibold tracking-tight text-ink">Tabela detalhada</h3>
       <p className="mt-1 text-sm text-muted">
         Digite o novo valor ao lado do atual para corrigir, ou use "Inverter" se a Fidelidade e o Limite estiverem
-        trocados. Os ajustes ficam salvos neste navegador e não alteram a planilha enviada.
+        trocados. Enter vai para a linha de baixo e Tab para o campo ao lado. Os ajustes ficam salvos neste navegador e
+        não alteram a planilha enviada.
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -194,7 +222,7 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
               />
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line" onKeyDown={handleKeyDown}>
             {pageRows.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-3 py-6 text-center text-sm text-muted">

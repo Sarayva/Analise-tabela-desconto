@@ -9,6 +9,14 @@ o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 ### Adicionado
 - Corrigir: botão "Inverter" nas linhas com inconsistência, para quando a
   Fidelidade e o Limite foram digitados um no lugar do outro.
+- Corrigir: a Tabela detalhada é percorrida pelo teclado como uma planilha. Enter
+  vai para a linha de baixo, as setas andam nas quatro direções, Tab passa da
+  Fidelidade para o Limite e para a linha seguinte, e no fim da página a próxima
+  abre sozinha.
+
+### Alterado
+- Corrigir: na Tabela detalhada, as setas do teclado e a rodinha do mouse não
+  somam nem tiram mais 0,1 do valor digitado.
 
 ## [2.0.0] - 2026-12-29
 
