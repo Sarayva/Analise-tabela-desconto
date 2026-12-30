@@ -1,17 +1,18 @@
 import { memo } from 'react'
-import { classifyGapSituation } from '../../domain/classifyGapSituation'
-import { needsCorrection, resolveCorrectionStatus } from '../../domain/correctionProgress'
+import { type CorrectionStatus, needsCorrection, resolveCorrectionStatus } from '../../domain/correctionProgress'
 import { adjustmentKey, invertAdjustedValues, resolveAdjustedValues } from '../../domain/resolveAdjustedValues'
 import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
-import type { Adjustment, DiscountRecord, GapSituation } from '../../domain/types'
+import type { Adjustment, DiscountRecord } from '../../domain/types'
 import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
 import { classifyPercentageOutlier } from '../../validation/detectPercentageOutliers'
 import { formatPercentage, formatPoints } from './format'
+import { describeRecordSituation } from './recordColumnFilters'
 
-const SITUATION_LABEL: Record<GapSituation, string> = {
-  inconsistencia: 'Inconsistência',
-  sem_espaco_adicional: 'Sem espaço adicional',
-  regular: 'Regular',
+const SITUATION_CLASS: Record<CorrectionStatus, string> = {
+  pendente: 'font-medium text-danger',
+  corrigida: 'font-medium text-ok',
+  criada_pelo_ajuste: 'font-medium text-danger',
+  sem_inconsistencia: 'text-ink-2',
 }
 
 interface DetailedRecordRowProps {
@@ -68,7 +69,10 @@ export const DetailedRecordRow = memo(function DetailedRecordRow({ record, adjus
       </td>
       <td className="px-1.5 py-1.5 min-[1400px]:px-3 min-[1400px]:whitespace-nowrap">
         <div className="flex flex-col items-start justify-between gap-y-1 min-[1700px]:flex-row min-[1700px]:items-center min-[1700px]:gap-3">
-          <SituationLabel status={status} adjustedGap={adjusted.gap} hasAdjustment={hasAdjustment} />
+          <span className={SITUATION_CLASS[status]}>
+            {status === 'corrigida' && <span aria-hidden="true">✓ </span>}
+            {describeRecordSituation(record, adjustment)}
+          </span>
           {/* Fora do Tab, que percorre só os campos. Pelo teclado, apagar os valores desfaz e digitá-los trocados inverte. */}
           <div className="flex items-center gap-2">
             {needsCorrection(status) && (
@@ -141,26 +145,5 @@ function AdjustableCell({ original, adjustedValue, inputLabel, onChange }: Adjus
       </div>
       {isOutOfRange && <p className="mt-0.5 text-right text-xs text-danger">Fora de 0% a 100%</p>}
     </td>
-  )
-}
-
-interface SituationLabelProps {
-  status: ReturnType<typeof resolveCorrectionStatus>
-  adjustedGap: number | null
-  hasAdjustment: boolean
-}
-
-function SituationLabel({ status, adjustedGap, hasAdjustment }: SituationLabelProps) {
-  if (status === 'corrigida') return <span className="font-medium text-ok">✓ Corrigida</span>
-  if (status === 'criada_pelo_ajuste') return <span className="font-medium text-danger">Criada pelo ajuste</span>
-  if (status === 'pendente') {
-    return (
-      <span className="font-medium text-danger">{hasAdjustment ? 'Ainda inconsistente' : 'Inconsistência'}</span>
-    )
-  }
-  return (
-    <span className="text-ink-2">
-      {adjustedGap === null ? 'Sem par' : SITUATION_LABEL[classifyGapSituation(adjustedGap)]}
-    </span>
   )
 }

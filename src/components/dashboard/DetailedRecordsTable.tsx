@@ -6,14 +6,32 @@ import { tabelaDisplayLabel } from '../../domain/tabelaDisplayLabel'
 import type { DiscountRecord } from '../../domain/types'
 import { useAdjustmentsStore } from '../../state/useAdjustmentsStore'
 import { useFilterStore } from '../../state/useFilterStore'
+import { ColumnFilter } from './ColumnFilter'
 import { DetailedRecordRow } from './DetailedRecordRow'
 import { formatCount } from './format'
 import { findNextCell } from './gridNavigation'
 import { normalizeSearchText } from './normalizeSearchText'
+import {
+  listColumnOptions,
+  matchesColumnFilters,
+  type RecordColumn,
+  type RecordColumnFilters,
+  setColumnFilter,
+} from './recordColumnFilters'
 import { SortableTableHeader } from './SortableTableHeader'
 import { useSortableRows } from './useSortableRows'
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200]
+
+const COLUMNS: { key: RecordColumn; label: string; align?: 'right' }[] = [
+  { key: 'city', label: 'Cidade' },
+  { key: 'categoryCode', label: 'Código', align: 'right' },
+  { key: 'categoryDescription', label: 'Categoria' },
+  { key: 'fidelityPercentage', label: 'Fidelidade', align: 'right' },
+  { key: 'limitPercentage', label: 'Limite', align: 'right' },
+  { key: 'gap', label: 'GAP', align: 'right' },
+  { key: 'situation', label: 'Situação' },
+]
 
 interface DetailedRecordsTableProps {
   /** Registros que passaram por todos os filtros da tela. */
@@ -30,9 +48,11 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
   const adjustments = useAdjustmentsStore((state) => state.adjustments)
   const setSituation = useFilterStore((state) => state.setSituation)
 
-  // As chaves são fixadas no clique: a linha não some no meio da digitação
-  // assim que o valor parcial já resolve a inconsistência.
-  const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string> | null>(null)
+  const [columnFilters, setColumnFilters] = useState<RecordColumnFilters>({})
+  // O filtro de Situação vale para os ajustes de quando foi aplicado: a linha
+  // corrigida continua na tela em vez de sumir no meio da digitação.
+  const [filteredAdjustments, setFilteredAdjustments] = useState(adjustments)
+  const columnFilterCount = Object.keys(columnFilters).length
 
   const currentPendingKeys = useMemo(() => {
     const keys = new Set<string>()
@@ -42,6 +62,10 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
     }
     return keys
   }, [recordsInScope, adjustments])
+
+  // As chaves são fixadas no clique: a linha não some no meio da digitação
+  // assim que o valor parcial já resolve a inconsistência.
+  const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string> | null>(null)
 
   // Outro recorte de dados sempre começa da primeira página.
   const [previousRecords, setPreviousRecords] = useState(records)
@@ -54,6 +78,13 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
     setPendingKeys(currentPendingKeys)
     // Inconsistência criada por ajuste vem "Regular" ou "Sem par" da planilha: o filtro de situação a esconderia.
     setSituation(null)
+    setColumnFilters((filters) => setColumnFilter(filters, 'situation', undefined))
+    setPageIndex(0)
+  }
+
+  function changeColumnFilter(column: RecordColumn, selected: ReadonlySet<string> | undefined) {
+    setColumnFilters(setColumnFilter(columnFilters, column, selected))
+    if (column === 'situation') setFilteredAdjustments(adjustments)
     setPageIndex(0)
   }
 
@@ -75,8 +106,20 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
     })
   }, [records, searchText, pendingKeys])
 
+  const filtered = useMemo(
+    () => searched.filter((record) => matchesColumnFilters(record, columnFilters, filteredAdjustments)),
+    [searched, columnFilters, filteredAdjustments],
+  )
+
+  /** Como no Excel, a lista de uma coluna mostra só o que os filtros das outras deixam passar. */
+  function listOptions(column: RecordColumn) {
+    const otherFilters = setColumnFilter(columnFilters, column, undefined)
+    const candidates = searched.filter((record) => matchesColumnFilters(record, otherFilters, filteredAdjustments))
+    return listColumnOptions(candidates, column, adjustments)
+  }
+
   const { sorted, sortKey, direction, toggleSort } = useSortableRows<DiscountRecord, keyof DiscountRecord>(
-    searched,
+    filtered,
     'gap',
     'asc',
   )
@@ -158,7 +201,19 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
             </button>
           )
         )}
-        <span className="ml-auto text-xs text-muted">
+        {columnFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setColumnFilters({})
+              setPageIndex(0)
+            }}
+            className="rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-subtle"
+          >
+            Limpar filtros das colunas ({columnFilterCount})
+          </button>
+        )}
+        <span className="ml-auto text-xs text-muted" role="status">
           {formatCount(sorted.length)} {sorted.length === 1 ? 'registro' : 'registros'}
         </span>
       </div>
@@ -167,68 +222,35 @@ export function DetailedRecordsTable({ records, recordsInScope }: DetailedRecord
         <table className="min-w-full divide-y divide-line text-left text-sm max-[1400px]:[&_th]:px-1.5 [&_th:first-child]:border-l-4 [&_th:first-child]:border-l-transparent [&_th:first-child]:pl-2">
           <thead className="bg-subtle">
             <tr>
-              <SortableTableHeader
-                label="Cidade"
-                columnKey="city"
-                sortKey={sortKey}
-                direction={direction}
-                onSort={toggleSort}
-              />
-              <SortableTableHeader
-                label="Código"
-                columnKey="categoryCode"
-                sortKey={sortKey}
-                direction={direction}
-                onSort={toggleSort}
-                align="right"
-              />
-              <SortableTableHeader
-                label="Categoria"
-                columnKey="categoryDescription"
-                sortKey={sortKey}
-                direction={direction}
-                onSort={toggleSort}
-              />
-              <SortableTableHeader
-                label="Fidelidade"
-                columnKey="fidelityPercentage"
-                sortKey={sortKey}
-                direction={direction}
-                onSort={toggleSort}
-                align="right"
-              />
-              <SortableTableHeader
-                label="Limite"
-                columnKey="limitPercentage"
-                sortKey={sortKey}
-                direction={direction}
-                onSort={toggleSort}
-                align="right"
-              />
-              <SortableTableHeader
-                label="GAP"
-                columnKey="gap"
-                sortKey={sortKey}
-                direction={direction}
-                onSort={toggleSort}
-                align="right"
-              />
-              <SortableTableHeader
-                label="Situação"
-                columnKey="situation"
-                sortKey={sortKey}
-                direction={direction}
-                onSort={toggleSort}
-              />
+              {COLUMNS.map(({ key, label, align }) => (
+                <SortableTableHeader
+                  key={key}
+                  label={label}
+                  columnKey={key}
+                  sortKey={sortKey}
+                  direction={direction}
+                  onSort={toggleSort}
+                  align={align}
+                >
+                  <ColumnFilter
+                    label={label}
+                    getOptions={() => listOptions(key)}
+                    selected={columnFilters[key]}
+                    onChange={(selected) => changeColumnFilter(key, selected)}
+                  />
+                </SortableTableHeader>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-line" onKeyDown={handleKeyDown}>
             {pageRows.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-3 py-6 text-center text-sm text-muted">
-                  {searchText.trim() === ''
-                    ? 'Nenhum registro a corrigir com os filtros atuais.'
-                    : `Nenhum registro encontrado para a busca "${searchText}".`}
+                  {columnFilterCount > 0
+                    ? 'Nenhum registro com os filtros das colunas.'
+                    : searchText.trim() === ''
+                      ? 'Nenhum registro a corrigir com os filtros atuais.'
+                      : `Nenhum registro encontrado para a busca "${searchText}".`}
                 </td>
               </tr>
             ) : (

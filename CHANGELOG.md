@@ -4,6 +4,13 @@ Todas as mudanças relevantes do projeto ficam documentadas aqui. O formato
 segue livremente o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Adicionado
+- Corrigir: filtro em cada coluna da Tabela detalhada, com busca e lista de
+  valores para marcar. O de Situação filtra pelo que aparece na tela, inclusive
+  "Corrigida" e "Ainda inconsistente".
+
 ## [2.1.0] - 2026-12-30
 
 ### Adicionado
