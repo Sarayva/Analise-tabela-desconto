@@ -4,7 +4,7 @@ Todas as mudanças relevantes do projeto ficam documentadas aqui. O formato
 segue livremente o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [2.1.0] - 2026-12-30
 
 ### Adicionado
 - Corrigir: botão "Inverter" nas linhas com inconsistência, para quando a
@@ -17,6 +17,10 @@ o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 ### Alterado
 - Corrigir: na Tabela detalhada, as setas do teclado e a rodinha do mouse não
   somam nem tiram mais 0,1 do valor digitado.
+
+### Corrigido
+- Resumo e ranking de cidades: a frase sobre as médias quando falta só uma
+  categoria.
 
 ## [2.0.0] - 2026-12-29
 
